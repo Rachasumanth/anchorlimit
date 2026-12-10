@@ -1,0 +1,7 @@
+node_modules/
+.env*
+*.jks
+*.keystore
+scripts/gates-result.json
+scripts/deposit-sample.json
+.wrangler/

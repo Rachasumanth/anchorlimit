@@ -1,0 +1,13 @@
+import nacl from 'tweetnacl'; import bs58 from 'bs58'; import fs from 'fs';
+const JK = process.env.JUPITER_API_KEY; const USDC='EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
+const BASE='https://api.jup.ag/trigger/v2'; const kp=nacl.sign.keyPair(); const owner=bs58.encode(kp.publicKey);
+const jf=(p,o={})=>fetch(p,{...o,headers:{'content-type':'application/json','x-api-key':JK,...(o.headers||{})}});
+const c=await (await jf(`${BASE}/auth/challenge`,{method:'POST',body:JSON.stringify({walletPubkey:owner,type:'message'})})).json();
+const sig=nacl.sign.detached(new TextEncoder().encode(c.challenge),kp.secretKey);
+const v=await (await jf(`${BASE}/auth/verify`,{method:'POST',body:JSON.stringify({type:'message',walletPubkey:owner,signature:bs58.encode(sig),authMode:'access_refresh'})})).json();
+const H={Authorization:`Bearer ${v.accessToken}`};
+let vr=await jf(`${BASE}/vault`,{headers:H}); if(!vr.ok) vr=await jf(`${BASE}/vault/register`,{headers:H});
+const vault=await vr.json();
+const d=await (await jf(`${BASE}/deposit/craft`,{method:'POST',headers:H,body:JSON.stringify({inputMint:USDC,outputMint:'XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W',userAddress:owner,amount:'11000000',orderType:'price',orderSubType:'single'})})).json();
+fs.writeFileSync('deposit-sample.json',JSON.stringify({owner,vault,deposit:d},null,1));
+console.log(JSON.stringify({owner,vault,d:{...d,transaction:d.transaction.slice(0,40)+'...'}},null,1));

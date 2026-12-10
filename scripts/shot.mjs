@@ -1,0 +1,11 @@
+import puppeteer from 'puppeteer-core';
+const [,, url, out, wait = '8000'] = process.argv;
+const b = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox', '--disable-gpu'], headless: 'new' });
+const p = await b.newPage();
+await p.setViewport({ width: 420, height: 900 });
+p.on('console', (m) => { if (['error', 'warning'].includes(m.type())) console.log('console', m.type(), m.text().slice(0, 200)); });
+p.on('pageerror', (e) => console.log('pageerror', String(e).slice(0, 300)));
+await p.goto(url, { waitUntil: 'networkidle2' });
+await new Promise((r) => setTimeout(r, Number(wait)));
+await p.screenshot({ path: out });
+await b.close();

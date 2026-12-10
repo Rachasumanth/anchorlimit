@@ -1,0 +1,7 @@
+name = "anchorlimit-proxy"
+main = "src/index.js"
+compatibility_date = "2025-01-01"
+workers_dev = true
+
+[vars]
+ALLOWED_WEB_ORIGINS = "http://localhost:8081,http://localhost:19006"
