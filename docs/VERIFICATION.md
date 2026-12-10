@@ -1,0 +1,116 @@
+# Verification log
+
+Everything below was run against the proxy (`proxy/server.mjs`, Node) on 2026-12 by the commands listed. No API keys, tokens or secret keys appear here; JWTs are shown by length only. The Trigger V2 checks used a throwaway ed25519 keypair generated in memory per run (`scripts/trigger-flow.mjs`), holding no funds.
+
+## Commands
+
+| What | Command |
+|---|---|
+| Unit tests | `cd proxy && node --test` (6 tests, 6 pass) |
+| Run proxy locally | `cd proxy && set -a && . ~/manager/secrets/anchorlimit-proxy.env && set +a && PORT=8799 node server.mjs` |
+| Route checks | `cd scripts && BASE=http://127.0.0.1:8799 node verify-routes.mjs` (30/30 pass locally, 30/30 pass on the public URL) |
+| Trigger V2 flow | `cd scripts && BASE=http://127.0.0.1:8799 POLL_SECS=120 node trigger-flow.mjs` |
+| Deploy | `~/manager/deploy/anchorlimit-proxy.sh` |
+
+## Proxy changes verified by tests
+
+- `RPC_URLS` now tries `api.mainnet-beta.solana.com` first (AWS egress is not blocked), then publicnode, then `api.mainnet.solana.com`.
+- `server.mjs` takes the **right-most** `X-Forwarded-For` entry as the client IP (the one the reverse proxy appended). Test: 125 requests with rotating spoofed left-hand entries and one real right-hand IP get a 429; a different real IP is unaffected. On the public deploy, 130 requests with 130 different spoofed `X-Forwarded-For` values from one client produced 44 `429`s, so spoofing does not bypass the per-IP limit.
+- Global upstream budgets (all clients combined, per minute, counted per upstream attempt, cache hits are free): CoinGecko 400 (plan limit is 500 RPM), Jupiter 300. Exceeding returns `429 {"error":"busy, try again shortly"}` with `retry-after: 30`. Test: 300 distinct quote misses from 300 IPs pass, the 301st and a trigger call return 429 with no upstream call made, and a cached quote still returns 200.
+
+## Route table (local proxy on :8799)
+
+| Check | Status | Expected | Pass | Body (truncated) |
+|---|---|---|---|---|---|
+| GET /v1/health | 200 | 200 | PASS | `{"ok":true}` |
+| GET /v1/assets | 200 | 200 | PASS | `{"usdcMint":"EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v","assets":[{"symbol":"TSLAx","na` |
+| GET /v1/reference (all) | 200 | 200 | PASS | `{"source":"CoinGecko","prices":{"DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263":{"usd":0.00` |
+| GET /v1/reference (one mint) | 200 | 200 | PASS | `{"source":"CoinGecko","prices":{"XsDoVfqeBukxuZHWhdvWHBhgEHjGNst4MLodqsJHzoB":{"usd":349.9` |
+| GET /v1/quote TSLAx $11 | 200 | 200 | PASS | `{"source":"Jupiter","usd":11,"outAmount":"3138167","pricePerToken":350.5230919833138,"pric` |
+| GET /v1/quote TSLAx $50 | 200 | 200 | PASS | `{"source":"Jupiter","usd":50,"outAmount":"14265034","pricePerToken":350.5074015245951,"pri` |
+| GET /v1/quote TSLAx $500 | 200 | 200 | PASS | `{"source":"Jupiter","usd":500,"outAmount":"142640627","pricePerToken":350.53126904721194,"` |
+| GET /v1/quote NVDAx $11 | 200 | 200 | PASS | `{"source":"Jupiter","usd":11,"outAmount":"8653487","pricePerToken":127.116386723641,"price` |
+| GET /v1/quote NVDAx $50 | 200 | 200 | PASS | `{"source":"Jupiter","usd":50,"outAmount":"39332143","pricePerToken":127.12249113911743,"pr` |
+| GET /v1/quote NVDAx $500 | 200 | 200 | PASS | `{"source":"Jupiter","usd":500,"outAmount":"393302861","pricePerToken":127.12849297071348,"` |
+| GET /v1/quote SPYx $11 | 200 | 200 | PASS | `{"source":"Jupiter","usd":11,"outAmount":"1539844","pricePerToken":714.3580778312609,"pric` |
+| GET /v1/quote SPYx $50 | 200 | 200 | PASS | `{"source":"Jupiter","usd":50,"outAmount":"6999022","pricePerToken":714.3855241489454,"pric` |
+| GET /v1/quote SPYx $500 | 200 | 200 | PASS | `{"source":"Jupiter","usd":500,"outAmount":"69981045","pricePerToken":714.4791850421782,"pr` |
+| POST /v1/rpc getBalance | 200 | 200 | PASS | `{"jsonrpc":"2.0","result":{"context":{"apiVersion":"4.5.0-rc.1","slot":479889906},"value":` |
+| POST /v1/rpc getAccountInfo | 200 | 200 | PASS | `{"jsonrpc":"2.0","result":{"context":{"apiVersion":"4.5.0-rc.1","slot":479889906},"value":` |
+| reject: reference unknown mint | 400 | 400 | PASS | `{"error":"unknown mint"}` |
+| reject: quote unknown mint | 400 | 400 | PASS | `{"error":"unknown mint"}` |
+| reject: quote usd=0 | 400 | 400 | PASS | `{"error":"usd out of range"}` |
+| reject: quote usd=1e9 | 400 | 400 | PASS | `{"error":"usd out of range"}` |
+| reject: rpc sendTransaction | 400 | 400 | PASS | `{"error":"not allowed"}` |
+| reject: rpc getBalance bad address | 400 | 400 | PASS | `{"error":"not allowed"}` |
+| reject: rpc non-JSON body | 400 | 400 | PASS | `{"error":"bad json"}` |
+| reject: rpc GET | 404 | 404 | PASS | `{"error":"not found"}` |
+| reject: trigger unknown path | 404 | 404 | PASS | `{"error":"not allowed"}` |
+| reject: trigger path traversal | 404 | 404 | PASS | `{"error":"not allowed"}` |
+| reject: trigger wrong method | 404 | 404 | PASS | `{"error":"not allowed"}` |
+| reject: trigger DELETE | 404 | 404 | PASS | `{"error":"not allowed"}` |
+| reject: unknown route | 404 | 404 | PASS | `{"error":"not found"}` |
+| reject: trigger body > 20000 bytes | 413 | 413 | PASS | `{"error":"body too large"}` |
+| reject: body > 64KB (server cap) | 413 | 413 | PASS | `` |
+
+(The `ms` column was dropped from this copy; all calls took 2 to 170 ms. The same script against the public URL also passed 30/30.)
+
+Allowed-route notes: quotes at $11, $50 and $500 for TSLAx, NVDAx and SPYx all returned `source: Jupiter` with positive `pricePerToken`. RPC checks used the USDC mint account, which always exists.
+
+## Trigger V2 flow through the proxy (throwaway wallet, no funds)
+
+Response times are from the run on the local proxy.
+
+| Step | Request | HTTP | Result |
+|---|---|---|---|
+| Challenge | `POST auth/challenge {walletPubkey, type:"message"}` | 200 | `{type, challenge}`; challenge text contains the wallet address |
+| Verify | `POST auth/verify {type, walletPubkey, signature(base58), authMode:"access_refresh"}` | 200 | `{authMode, accessToken(303 chars), refreshToken(80), expiresAt:"2026-..Z" (ISO string, about 15 min), tokenType:"Bearer"}` |
+| Verify, wrong signature (fresh challenge) | same | 401 | `{"error":"Invalid signature"}` |
+| Verify, challenge already used | same | 400 | `{"error":"Challenge not found"}` |
+| Refresh | `POST auth/refresh {refreshToken}` | 200 | same shape as verify, rotated tokens |
+| Vault without token | `GET vault` | 401 | `{"error":"Unauthorized"}` |
+| Vault, new wallet | `GET vault` | 404 | `{"error":"Vault not found"}` |
+| Register | `GET vault/register` | 200 | `{userPubkey, vaultPubkey, privyVaultId}` |
+| Register again | `GET vault/register` | 409 | `{"error":"Vault already registered","details":{userPubkey,vaultPubkey,privyVaultId}}` |
+| Craft, $11 USDC to SPYx | `POST deposit/craft` | 200 | `{transaction, requestId, receiverAddress, mint, amount:"11000000", tokenDecimals:6, inputTokenAccount}`; `receiverAddress` equals `vaultPubkey`; `amount` is a string. Works with no funds. |
+| Craft, $50 to TSLAx | same | 200 | same shape (one run took 4.4 s) |
+| Craft, $9 | same | 400 | `{"error":"Order must be at least 10 USD (current value: 9.00 USD)"}` |
+| Craft, `userAddress` is another wallet | same | 403 | `{"error":"Forbidden: userAddress must match authenticated user"}` |
+| Create, no deposit fields | `POST orders/price` | 400 | `{"error":"Request validation failed","details":{"depositRequestId":"Invalid input: expected string, received undefined","depositSignedTx":"Invalid input: expected string, received undefined"}}` |
+| Create, bogus request id | same | 400 | `{"error":"Request validation failed","details":{"depositRequestId":"Invalid UUID"}}` |
+| Create, crafted deposit left unsigned | same | 400 | `{"error":"Invalid deposit signature"}` |
+| Create, `below` trigger above market (seen in an earlier run, SPYx trigger sent for TSLAx) | same | 400 | `{"error":"Trigger price too high - 'below' order would execute immediately at current market price ($350.087498)"}` |
+| **Create, valid signed deposit from an unfunded wallet** | same | **500 after about 40 s** | `{"error":"Deposit confirmation timed out. The deposit will be finalized automatically - check the order status in a few minutes before retrying."}` |
+| History after that failure | `GET orders/history?state=active&limit=50&offset=0` | 200 | The order **exists**: `orderState:"pending"`, `rawState:"depositing"`, `remainingInputAmount:"11000000"`, one event `{type:"deposit", state:"pending", txSignature, mint, amount}`. Still `pending/depositing` after 120 s of polling; `past` stayed empty. |
+| On-chain check of that deposit signature | `getSignatureStatuses` (public RPC) | 200 | `null`: the deposit never landed. |
+| PATCH / cancel, unknown but well-formed UUID | `PATCH orders/price/{id}`, `POST orders/price/cancel/{id}` | 404 | `{"error":"Order not found"}` |
+| PATCH / cancel, malformed id | same | 400 | `{"error":"Request validation failed","details":{"id":"Invalid UUID"}}` |
+| Confirm-cancel, unknown order | `POST orders/price/confirm-cancel/{id}` | 400 | `{"error":"Withdrawal transaction not found in cache. Please initiate cancel again."}` |
+| Logout | `POST auth/logout {refreshToken}` | 200 | `{"success":true}` |
+
+The wallet also left one stuck `pending/depositing` order on Jupiter's side (throwaway key, never funded). It was not cancelled because the key no longer exists.
+
+### Exact Jupiter error strings for unfunded-wallet cases
+
+1. Crafting works with no balance. There is no pre-flight error at `deposit/craft`.
+2. Creating the order with a correctly signed deposit from a wallet with no USDC (or no SOL for fees): HTTP 500, after about 40 s,
+   `Deposit confirmation timed out. The deposit will be finalized automatically - check the order status in a few minutes before retrying.`
+   and a `pending` / `depositing` order is left behind in history.
+3. Below the minimum: `Order must be at least 10 USD (current value: 9.00 USD)` (HTTP 400, at craft).
+4. Unsigned or wrongly signed deposit: `Invalid deposit signature` (HTTP 400).
+
+### Differences from `app/lib/trigger.ts`
+
+Request and response field names for challenge, verify, refresh, vault, craft, create, history, PATCH and cancel all match the code. The differences that matter:
+
+1. **Unfunded wallet.** `createOrder` would surface the 500 text above (`http()` shows `body.error`). That text says the deposit will be finalized automatically, which is false for an empty wallet, and the user would be told to wait while a `pending` order sits in their list. Also the call blocks for about 40 s. The app should check the USDC balance (and a little SOL for fees) before crafting or signing, using `/v1/rpc` `getAccountInfo` on the USDC token account (or `getBalance` for SOL), and show its own message such as "Your wallet has no USDC. Add at least $X USDC and about 0.01 SOL, then try again." On a 500 from `orders/price`, show "Deposit not confirmed" and tell the user to check Orders before retrying, instead of retrying automatically (a retry would create a duplicate deposit).
+2. **Pending orders appear in the active list** with `orderState:"pending"`, `rawState:"depositing"`. `app/app/orders.tsx` already labels `pending` as "Pending deposit". Such orders have no cancel path in the app (`isOpen` is false), so a ghost order cannot be removed from the UI.
+3. **Trigger-price validation.** A `below` order whose price is at or above the current market is rejected with `Trigger price too high - 'below' order would execute immediately at current market price ($X)` (HTTP 400). The app shows `body.error`, so this reads fine. A client-side check (`triggerPriceUsd < reference`) would avoid the round trip.
+4. **Minimum.** Jupiter enforces $10 at `deposit/craft` (400). The app's own minimum should be at least $10.
+5. `getVault` calls `vault/register` on any non-409 error from `vault`, including 5xx or network errors. Jupiter returns 404 for a new wallet, so branching on 404 is more precise. Low risk: `vault/register` for an existing vault returns 409, which makes `getVault` throw.
+
+## Not verified
+
+- A successful order create and the cancel/confirm-cancel withdrawal, because they need a funded wallet. The create path past deposit confirmation, `fillPercent` progress and the `open` state were not observed.
+- Behaviour of the public Caddy `X-Forwarded-For` handling was inferred from the 429 test, not from the Caddyfile.
+- Which RPC endpoint answered each `/v1/rpc` call (the response does not say). All returned 200.
