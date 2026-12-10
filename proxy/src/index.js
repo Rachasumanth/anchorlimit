@@ -5,8 +5,9 @@ import ASSETS from '../assets.json' with { type: 'json' };
 const USDC = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
 const CG_BASE = 'https://pro-api.coingecko.com/api/v3';
 const JUP_BASE = 'https://api.jup.ag';
-// Public RPCs; Cloudflare egress is blocked by api.mainnet-beta.solana.com, so it is only a fallback.
-const RPC_URLS = ['https://solana-rpc.publicnode.com', 'https://api.mainnet.solana.com', 'https://api.mainnet-beta.solana.com'];
+// Public RPCs, tried in order. The AWS host can reach api.mainnet-beta.solana.com, so it goes first.
+// (It blocks Cloudflare Worker egress, so the others matter if this ever runs as a Worker again.)
+const RPC_URLS = ['https://api.mainnet-beta.solana.com', 'https://solana-rpc.publicnode.com', 'https://api.mainnet.solana.com'];
 const MINTS = new Set(ASSETS.map((a) => a.mint));
 const B58 = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 const ID = /^[A-Za-z0-9-]{8,64}$/;
@@ -23,6 +24,23 @@ export function rateLimited(ip, now = Date.now(), limit = RATE_PER_MIN) {
   hits.set(ip, w);
   if (hits.size > 5000) for (const [k, v] of hits) if (now - v[v.length - 1] > 60000) hits.delete(k);
   return w.length > limit;
+}
+
+// Global (all clients) cap on upstream calls per minute, so many distinct IPs cannot burn the shared API budgets.
+// CoinGecko Analyst plan is 500 calls/min; stay under it. Cache hits never reach this counter.
+export const UPSTREAM_LIMITS = { coingecko: 400, jupiter: 300 };
+export class UpstreamBudgetError extends Error {}
+const upstreamHits = { coingecko: [], jupiter: [] };
+export function upstreamAllowed(bucket, now = Date.now(), limit = UPSTREAM_LIMITS[bucket]) {
+  const w = upstreamHits[bucket].filter((t) => now - t < 60000);
+  const ok = w.length < limit;
+  if (ok) w.push(now);
+  upstreamHits[bucket] = w;
+  return ok;
+}
+export const resetUpstreamBudget = () => { upstreamHits.coingecko = []; upstreamHits.jupiter = []; };
+function takeUpstream(bucket) {
+  if (!upstreamAllowed(bucket)) throw new UpstreamBudgetError(bucket);
 }
 
 const json = (body, status = 200, extra = {}) =>
@@ -71,11 +89,13 @@ async function cached(ctx, key, ttl, fetcher) {
 }
 
 async function jupFetch(env, path, init = {}) {
-  const run = () =>
-    fetch(`${JUP_BASE}${path}`, {
+  const run = () => {
+    takeUpstream('jupiter');
+    return fetch(`${JUP_BASE}${path}`, {
       ...init,
       headers: { 'x-api-key': env.JUPITER_API_KEY, ...(init.headers || {}) },
     });
+  };
   let r = await run();
   for (let attempt = 1; r.status === 429 && attempt <= 3; attempt++) {
     await new Promise((res) => setTimeout(res, 700 * attempt));
@@ -90,6 +110,7 @@ async function handleReference(url, env, ctx) {
   if (mints.length > 30 || !mints.every((m) => MINTS.has(m))) return json({ error: 'unknown mint' }, 400);
   mints.sort();
   return cached(ctx, `ref:${mints.join(',')}`, TTL.reference, async () => {
+    takeUpstream('coingecko');
     const r = await fetch(
       `${CG_BASE}/simple/token_price/solana?contract_addresses=${mints.join(',')}&vs_currencies=usd&include_24hr_change=true&include_last_updated_at=true`,
       { headers: { 'x-cg-pro-api-key': env.COINGECKO_API_KEY } },
@@ -181,7 +202,7 @@ export default {
       else if (url.pathname.startsWith('/v1/trigger/')) res = await handleTrigger(req, url, env);
       else res = json({ error: 'not found' }, 404);
     } catch (e) {
-      res = json({ error: 'internal' }, 500);
+      res = e instanceof UpstreamBudgetError ? json({ error: 'busy, try again shortly' }, 429, { 'retry-after': '30' }) : json({ error: 'internal' }, 500);
     }
     const out = new Response(res.body, res);
     for (const [k, v] of Object.entries(h)) out.headers.set(k, v);

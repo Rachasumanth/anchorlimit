@@ -23,3 +23,68 @@ test('rate limiter trips after the limit', () => {
   assert.equal(last, true);
   assert.equal(rateLimited('2.2.2.2', t, 3), false);
 });
+
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { upstreamAllowed, resetUpstreamBudget, default as worker } from '../src/index.js';
+
+test('global upstream budget caps calls across all callers', () => {
+  const t = 5_000_000;
+  for (let i = 0; i < 3; i++) assert.equal(upstreamAllowed('coingecko', t + i, 3), true);
+  assert.equal(upstreamAllowed('coingecko', t + 4, 3), false);
+  assert.equal(upstreamAllowed('jupiter', t + 4, 3), true, 'buckets are independent');
+  assert.equal(upstreamAllowed('coingecko', t + 61_000, 3), true, 'window slides');
+});
+
+const ENV = { COINGECKO_API_KEY: 'x', JUPITER_API_KEY: 'y', ALLOWED_WEB_ORIGINS: '' };
+const MINT = 'XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W';
+const ctx = { waitUntil() {} };
+const call = (path, ip, init) => worker.fetch(new Request(`http://x${path}`, { ...init, headers: { 'cf-connecting-ip': ip, ...(init?.headers || {}) } }), ENV, ctx);
+
+test('worker returns 429 once the global upstream budget is spent, and cache hits do not consume it', async () => {
+  const realFetch = globalThis.fetch;
+  const store = new Map();
+  globalThis.caches = { default: { match: async (r) => store.get(r.url)?.clone(), put: async (r, v) => { store.set(r.url, v); } } };
+  let upstream = 0;
+  globalThis.fetch = async () => { upstream++; return new Response(JSON.stringify({ outAmount: '1000000', priceImpactPct: '0' }), { status: 200 }); };
+  try {
+    resetUpstreamBudget();
+    // 300 distinct quotes (distinct usd) from 300 distinct IPs: each is a cache miss and one Jupiter call.
+    for (let i = 0; i < 300; i++) {
+      const r = await call(`/v1/quote?mint=${MINT}&usd=${10 + i / 100}`, `10.0.${i >> 8}.${i & 255}`);
+      assert.equal(r.status, 200, `call ${i}`);
+    }
+    assert.equal(upstream, 300);
+    const over = await call(`/v1/quote?mint=${MINT}&usd=500`, '10.9.9.9');
+    assert.equal(over.status, 429);
+    assert.equal(upstream, 300, 'no upstream call made after cap');
+    const trig = await call('/v1/trigger/auth/challenge', '10.9.9.8', { method: 'POST', body: '{}' });
+    assert.equal(trig.status, 429);
+    const cachedHit = await call(`/v1/quote?mint=${MINT}&usd=10`, '10.9.9.7');
+    assert.equal(cachedHit.status, 200, 'cached responses still served');
+    assert.equal((await call('/v1/health', '10.9.9.6')).status, 200);
+  } finally {
+    globalThis.fetch = realFetch;
+    delete globalThis.caches;
+    resetUpstreamBudget();
+  }
+});
+
+test('server.mjs rate-limits on the right-most X-Forwarded-For entry (spoofed left entries do not bypass)', async () => {
+  const port = 18000 + Math.floor(Math.random() * 1000);
+  const child = spawn(process.execPath, ['server.mjs'], {
+    cwd: new URL('..', import.meta.url).pathname,
+    env: { PATH: process.env.PATH, PORT: String(port), COINGECKO_API_KEY: 'x', JUPITER_API_KEY: 'y' },
+    stdio: ['ignore', 'pipe', 'inherit'],
+  });
+  try {
+    await once(child.stdout, 'data');
+    const hit = (xff) => fetch(`http://127.0.0.1:${port}/v1/health`, { headers: { 'x-forwarded-for': xff } }).then((r) => r.status);
+    let last;
+    for (let i = 0; i < 125; i++) last = await hit(`spoof-${i}, 203.0.113.7`);
+    assert.equal(last, 429, 'same real IP behind rotating spoofed entries is limited');
+    assert.equal(await hit('203.0.113.8'), 200, 'a different real IP is unaffected');
+  } finally {
+    child.kill();
+  }
+});
