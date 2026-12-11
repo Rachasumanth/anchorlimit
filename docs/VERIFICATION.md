@@ -148,3 +148,41 @@ Request and response field names for challenge, verify, refresh, vault, craft, c
 One screenshot from the run shows several rows still on "Quoting..." while the reference prices had loaded. The likely cause (measured on the public URL: a 15 s cold round before the fix, 0.05 s after) was in the proxy: its cache warmer read the still-valid cache entry instead of refreshing it, so entries went cold between warm cycles and a fresh open had to wait for Jupiter's one-request-per-second pacing. Fixed in the proxy (warm requests now bypass the cache read; server-side only). Measured on the public URL after the fix: 8 samples over 49 s, 12 quotes each, 0 cold rows and 0 non-200, each sample taking 0.05 to 0.30 s. Proxy tests: 8 of 8 pass.
 
 **Not covered by this run.** Monkey input does not connect a wallet or sign, and the device had no funds. Wallet connect and signing with Phantom and Solflare, a real order, Re-Anchor, cancel, notifications and the background task are still untested on a device. The user's own phone test (docs/TEST_PLAN_PHONE.md) covers them.
+
+
+## Release v1.1.0 (Dec 11, 2026)
+
+Built from commit `d10f3d1` (tag `v1.1.0`), version 1.1.0 (versionCode 3), APK SHA-256 `c975afadd3a845f022befbad3d40f3a79c9e6fc7c28ad731602adf39417cba35` (48,998,842 bytes), same signing certificate as v1.0.x (SHA-256 `fc6e1380...62531f3`).
+
+**Automated checks**
+
+| Check | Result |
+| :- | :- |
+| `cd app && npx vitest run` | 98 of 98 pass |
+| `cd proxy && node --test` | 34 of 34 pass |
+| `cd app && npx tsc --noEmit` | no errors |
+| `scripts/check-apk.sh` (runs inside `scripts/build-apk.sh`) | PASS: `WorkDatabase_Impl` keeps `<init>()V`, package `com.anchorlimit.app` 3 / 1.1.0, signature verifies |
+| `scripts/scan-secrets.sh` with the exact key values | clean for the repo, git history and the unzipped APK |
+| Permissions (`aapt2 dump permissions`) | INTERNET, POST_NOTIFICATIONS, VIBRATE, RECEIVE_BOOT_COMPLETED, ACCESS_NETWORK_STATE, WAKE_LOCK, FOREGROUND_SERVICE. The v1.0.1 extras (biometric, storage, launcher badges, install referrer) are gone; no dev launcher in the manifest |
+| JS bundle strings | proxy URL once; none of `workers.dev`, web debug wallet, `seeker-connect`, `x-api-key`, `x-cg-pro-api-key`; the new screens' text is present (the "Wallet verified ✓" string is stored as UTF-16, so a plain grep misses it) |
+
+**Device run.** AWS Device Farm, region us-west-2, physical Google Pixel 8a (Android 17), BUILTIN_FUZZ, 600 events, throttle 50 ms. Run id `c5c3c432-882d-4ff0-a1ef-b5d4fe68f06d` (the full ARN is in the handover folder, not in this repo). Result COMPLETED / PASSED, 0.57 device minutes.
+
+| Check | Result |
+| :- | :- |
+| App process | started 09:39:21, MainActivity displayed in 400 ms, no process death |
+| Monkey | 600 of 600 events injected, "Monkey finished", no CRASH or NOT RESPONDING line |
+| Logcat | no `Process: com.anchorlimit.app` crash, no `NoSuchMethodException`, no `UnsatisfiedLinkError`, no JS or React Native error lines. The three `FATAL EXCEPTION` lines are the same Device Farm helper (`SecurityException: Package android does not belong to 2000`), not the app |
+| Screenshots | The order screen renders live CoinGecko data: pool "AAPLx / USDC on Raydium (CLMM)", liquidity / 24h volume, an hourly chart with a "trigger $333.62" line that moves with the slider ($333.28 at 2.2%), and "Price traded at or below this trigger on 1 of the last 7 days." The Wallet card renders with its "no funds needed" text and a Connect wallet button. The input validation caught the monkey's random text ("Minimum order is $11.", "Anchor offset must be between 0.1% and 20%.") |
+
+The first screenshot was taken about a second after launch, so its premium rows still say "Quoting…". To confirm the list fills, the same code was exported for the web and loaded at phone width against the live proxy: all 14 assets showed live premiums (for example TSLAx +0.19%, SPYx +0.92%, CBUCKS +1.00%, XMAS +2.86%), 0 rows stuck on "Quoting…", the attribution appeared twice, and the old "Slippage & spread penalty avoided" label was gone.
+
+**Proxy, live.** 14 assets served. Four consecutive samples of all 14 default-size quotes: 0 non-200, 0 cold, 0 stale, at most 0.05 s. `/v1/market` returns 168 hourly candles with the top pool (SPYx: SPYx / USDC on Raydium (CLMM), $1.87M liquidity). `/v1/seeker` returned `isSeeker: true` for a known Seeker Genesis Token holder and false for a throwaway wallet. `/v1/reference` returns full precision (a token near $0.0000018 keeps all digits). The scheduler's limits (8 starts per 10 s, trigger priority, quotes held during a trigger call) are covered by mocked tests only; the real Jupiter limit under many simultaneous users was not tested.
+
+**Not verified (needs a phone or money)**
+
+- Connecting a real wallet, signing the verification message, and the "Wallet verified" card on a device. Device Farm's Monkey cannot drive a wallet app.
+- Tapping a notification (including from a cold start) and the "Anchor an order" button on a device. The link parser and handler logic are unit tested (5 tests); the Android notification path has not been exercised.
+- Whether Phantom and Solflare report `signTransactions`. The self-test now shows this on the phone.
+- Any order with real funds: place, Re-Anchor, cancel. The withdrawal check has never seen a real Jupiter withdrawal transaction.
+- The Seeker badge on a Seeker device. The server check was tested live with a real holder address; no Seeker phone was involved.
