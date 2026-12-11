@@ -12,7 +12,7 @@ Search this file for these literal strings and replace them:
 | `<DEMO_VIDEO_URL>` | "Demo video" section and the links list at the end | YouTube (unlisted is fine), Loom or X link that opens without an account |
 | `<X_HANDLE>` | "Team members' X handles" section | Your X handle(s), for example `@yourname` |
 
-Nothing else in this file needs your input.
+Nothing else in this file needs your input. Before submitting, also check that the repository is public and that the APK link below downloads in a private browser window without logging in.
 
 ## Public GitHub repository
 
@@ -20,49 +20,50 @@ https://github.com/Rachasumanth/anchorlimit
 
 ## Link to your installable APK
 
-https://github.com/Rachasumanth/anchorlimit/releases/tag/v1.0.0 (asset `anchorlimit.apk`, release-signed arm64, package `com.anchorlimit.app`)
-
-Before submitting: open this link in a private browser window and confirm the APK downloads without logging in.
+https://github.com/Rachasumanth/anchorlimit/releases/latest (asset `anchorlimit.apk`, release-signed arm64, package `com.anchorlimit.app`)
 
 ## Demo video (up to 3 minutes)
 
 <DEMO_VIDEO_URL>
 
-The shot list is in [TEST_PLAN_PHONE.md](TEST_PLAN_PHONE.md#demo-video-shot-list-under-3-minutes). The link must open for anyone without an account (YouTube unlisted, Loom, or X).
+The shot list is in [TEST_PLAN_PHONE.md](TEST_PLAN_PHONE.md#demo-video-shot-list-under-3-minutes-no-funds-needed). It is written for an empty wallet and shows the wallet flow: the connect request, the message signature in the wallet app, and "Wallet verified". The link must open for anyone without an account (YouTube unlisted, Loom, or X).
 
 ## Project name and one-line pitch
 
 **AnchorLimit**
 
-> See the hidden spread on Solana instant-buy swaps versus CoinGecko's reference price, then sign a limit order below fair value.
+> See what an instant Solana buy costs above CoinGecko's fair price, then anchor a limit order below it with your wallet.
 
-(Length: 127 characters. Limit: 140.)
+(Length: 119 characters. Limit: 140.)
 
 ## What role does CoinGecko API play in your project?
 
-CoinGecko is the fair-value reference the whole product is built on. Without it there is no spread to show and no price to anchor to.
+CoinGecko is the fair-value reference the whole product is built on, and the source of the market context on the order screen. Without it there is no premium to show, no price to anchor to and no chart. All calls use the Pro API (Analyst plan) through a proxy we run, so no key is in the APK or the repo.
 
-- **Endpoint:** `GET /api/v3/simple/token_price/solana` on the Pro API (Analyst plan) with `vs_currencies=usd`, `include_24hr_change=true` and `include_last_updated_at=true`. One batched call covers all 12 supported mint addresses: 8 tokenized stocks and ETFs (TSLAx, NVDAx, SPYx, AAPLx, CRCLx, COINx, QQQx, GOOGLx) and 4 long-tail SPL tokens (JUP, BONK, WIF, JTO).
-- **Access:** a small proxy we run holds the API key and calls CoinGecko. The app only talks to the proxy, so no key is in the APK or the repo. The proxy caches the response for 30 seconds and caps its own upstream calls at 400 per minute, under the plan's 500.
+- **`GET /simple/token_price/solana`** (`vs_currencies=usd`, `precision=full`, 24-hour change, last-updated time). One batched call covers all 14 supported mint addresses: 9 tokenized stocks and ETFs (TSLAx, NVDAx, SPYx, AAPLx, CRCLx, COINx, QQQx, GOOGLx, AVGOx) and 5 thin Solana tokens (CBUCKS, OpiumBird, XMAS, AU79, YZY). `precision=full` is needed because thin tokens are priced below a cent.
+- **`GET /onchain/networks/solana/tokens/{mint}/pools`** gives each asset's top pool by liquidity (name, DEX, liquidity, 24-hour volume), shown on the order screen.
+- **`GET /onchain/networks/solana/pools/{pool}/ohlcv/hour`** gives seven days of hourly candles. The order screen draws them as a chart with the user's trigger as a line, and says on how many of the last 7 days the price traded at or below that trigger.
 - **What the data drives:**
-  1. *The spread.* The home screen and the order screen compare Jupiter's executable buy price for the user's trade size with CoinGecko's global reference price, and show the difference in percent and dollars. For long-tail tokens it is labelled "Slippage & Spread Penalty Avoided".
-  2. *The order itself.* The user picks an offset below the reference with a slider. The trigger price is `reference x (1 - offset%)`, computed from a fresh CoinGecko price right before the wallet signs, then sent to Jupiter Trigger V2 as a limit buy. The order is labelled "Fair-Value Snapshot Limit (locked at signing)".
-  3. *Re-Anchor.* An open order's trigger can be moved to the live reference price.
-  4. *Alerts.* Local push notifications fire when a watched asset's spread penalty crosses the user's threshold (they use the same reference price).
-  5. *Context.* Each row shows the 24-hour change from the same response.
-- **Attribution:** "Reference prices powered by CoinGecko" is shown on every screen that displays CoinGecko data. The app also states that the reference is CoinGecko's global price and not an exchange quote for the underlying stock.
+  1. *The premium.* The home and order screens compare Jupiter's executable buy price for the user's trade size with CoinGecko's price, in percent and dollars ("Instant-buy premium").
+  2. *The order.* The user picks an offset below the reference with a slider. The trigger is `reference x (1 - offset%)`, from a fresh CoinGecko price right before the wallet signs, sent to Jupiter Trigger V2 as a limit buy. It is labelled "Fair-Value Snapshot Limit (locked at signing)".
+  3. *Re-Anchor.* An open order's trigger can be moved to the live reference.
+  4. *Alerts.* A local notification fires when a watched asset's premium crosses the user's threshold; it carries the data and opens the order screen prefilled.
+  5. *Context.* 24-hour change per row, pool liquidity and the 7-day chart.
+- **Curation.** The thin tokens were chosen with CoinGecko's on-chain pool data (liquidity and volume filters) and measured premiums. Method and caveats: `docs/CURATION.md`.
+- **Attribution.** "Price data by CoinGecko" (linking to CoinGecko) is shown at the top and bottom of the home screen, with the chart and prices on the order screen, on the Alerts screen and in alert text. The app states that for tokenized stocks the reference is CoinGecko's price for the Solana token, not an exchange quote for the underlying share.
+- **Budget.** The proxy caches responses (reference 30 s, market data 5 min) and caps its own CoinGecko calls at 400 per minute, under the plan's 500.
 
 ## How does your app use Solana (Mobile Wallet Adapter or Seeker Connect)?
 
-Mobile Wallet Adapter 2.0, through `@solana-mobile/mobile-wallet-adapter-protocol` (code: `app/lib/wallet.ts`). The app was scaffolded from the official template (`npx solana-mobile@latest create`, `expo-kit-minimal`). It works with Phantom and Solflare on any Android phone, and with the Seeker's wallet. It does not use Seeker Connect or SKR.
+Mobile Wallet Adapter 2.0, through `@solana-mobile/mobile-wallet-adapter-protocol` (code: `app/lib/wallet.ts`). The app was scaffolded from the official template (`npx solana-mobile@latest create`, `expo-kit-minimal`). Any MWA wallet app can connect. The app does not use Seeker Connect or SKR. Which wallets have been tested is stated in `docs/VERIFICATION.md`.
 
-- **Connect:** `authorize` on `solana:mainnet`. The auth token is saved and reused. If the wallet later reports a different account, the app stops.
-- **Sign in to Jupiter:** `signMessages` signs Jupiter Trigger V2's ownership challenge (the app first checks that the challenge contains the user's own address). Jupiter returns a 15-minute access token and a refresh token.
-- **Place an order:** Jupiter crafts a USDC deposit transaction into the user's Jupiter-managed vault. The wallet signs it with `signTransactions`, and Jupiter lands the deposit and creates the order.
+- **Connect:** `authorize` on `solana:mainnet`, plus `getCapabilities` to see whether the wallet reports `signTransactions`. The auth token is saved and reused; if the wallet later reports a different account, the app stops.
+- **Verify wallet, no funds needed:** right after connecting, `signMessages` signs Jupiter Trigger V2's ownership challenge (the app first checks the challenge contains the user's own address). Jupiter returns an access token and the card shows "Wallet verified". This is the real signing flow a judge with an empty wallet can complete.
+- **Place an order:** Jupiter crafts a USDC deposit transaction into the user's Jupiter-managed vault. The wallet signs it with `signTransactions`, and Jupiter lands the deposit and creates the order. This needs at least $11 USDC and a little SOL on mainnet; Jupiter's limit orders have no devnet.
 - **Cancel an order:** Jupiter crafts a withdrawal transaction. The wallet signs it with `signTransactions`, and the USDC returns to the user's wallet.
-- **Local verification before signing:** `app/lib/txguard.ts` decodes each deposit and withdrawal transaction and refuses to ask the wallet to sign unless it matches. For a deposit: the user's wallet is fee payer, only the System, Token, Token-2022, Associated Token Account and Compute Budget programs appear, and the only transfer moves the exact USDC amount from the user's USDC account into a new account owned by the user's vault. For a withdrawal: tokens may only go to the user's own token accounts and refunds only to the user. The app also compares Jupiter's reported vault and amount with the order before decoding.
-- **Onchain reads:** the app reads the wallet's SOL and USDC balance (`getBalance`, `getAccountInfo`) through the proxy to warn about an unfunded wallet before signing.
-- **Seeker:** no Seeker-specific features. The app runs the same on a Seeker and on any other Android phone.
+- **Local verification before signing:** `app/lib/txguard.ts` decodes each deposit and withdrawal transaction and refuses to ask the wallet to sign unless it matches (fee payer, allowed programs, exact amount and destination for deposits; tokens only to the user's own accounts for withdrawals).
+- **Onchain data:** SOL and USDC balances (`getBalance`, `getAccountInfo`) are read through the proxy to block an unfunded order before anything is signed.
+- **Seeker:** a read-only check for a Seeker Genesis Token (Token-2022 group membership, following `@solana-mobile/skr-genesis-token`) shows a "Seeker verified" badge and raises the alert watch limit from 5 to 8. It never blocks anything: on a non-Seeker phone the app is identical.
 
 Custody note for judges: the deposit goes to a Jupiter-managed (Privy) vault until the order fills, expires or is cancelled. AnchorLimit never holds keys or funds.
 
@@ -74,23 +75,26 @@ Custody note for judges: the deposit goes to a Jupiter-managed (Privy) vault unt
 
 What worked:
 
-- `simple/token_price/solana` took the 12 mint addresses in one request and returned price, 24-hour change and last-updated time for tokenized stocks and long-tail tokens alike. That made a 30-second cache enough to stay well below the rate limit.
-- Header-key authentication (`x-cg-pro-api-key`) made it easy to keep the key on a server and out of the APK.
-- Every one of the 12 shipped assets had a CoinGecko price, which let us use a single reference source for the whole app.
+- `simple/token_price/solana` took all the mint addresses in one request and returned price, 24-hour change and last-updated time for tokenized stocks and thin tokens alike. A 30-second cache kept us far below the rate limit.
+- `precision=full` fixed a real problem: without it a token priced at about $0.0000018 came back with 3 significant figures, a rounding step larger than the premium we were measuring.
+- The on-chain endpoints (top pools, hourly OHLCV) were on the Analyst plan and gave the order screen something real to show. Header-key authentication made it easy to keep the key on a server and out of the APK.
 
 What was missing or hard:
 
-- **Tokenized stocks have no underlying reference.** `simple/token_price/solana` returns the price of the Solana token, aggregated across venues. The `/rwas` endpoints we looked at do not return the underlying exchange price of the share either. Because of this, we cannot say "this token trades X% off NYSE spot", and the app labels the number "CoinGecko Global Reference Price" instead. A field with the underlying price and whether the market is open would let apps show a true premium or discount.
-- **Reference and executable prices differ.** In our tests, Jupiter's executable price for $50 was between about 0.05% and 0.85% above CoinGecko's price on the listed assets. Part of that is the cost of buying and part is differences between price sources, and the API does not let us tell the two apart. Order-book depth for the token's top pool would help.
+- **Tokenized stocks have no underlying reference.** The Solana-token price is aggregated across venues. The `/rwas` endpoints we looked at do not return the underlying exchange price of the share either. We therefore cannot say "this token trades X% off NYSE spot" and label the number as CoinGecko's price for the token. A field with the underlying price and whether its market is open would allow a true premium or discount.
+- **Reference and pool prices disagree on volatile tokens.** On fast-moving thin tokens (for example AU79 and OpiumBird) CoinGecko's reference lagged the top pool by roughly 1 to 3% in our measurements, which looks like a premium when buying. The simple-price response gives `last_updated_at` but no per-source breakdown, so we could not tell a real cost from a stale reference. A price age or a pool-based price field would help.
+- **Pool listing order is not liquidity order.** `/tokens/{mint}/pools` did not return the deepest pool first for some tokens, so we sort by `reserve_in_usd` ourselves. Documenting the ordering or offering a sort parameter would save a call.
+- **Candles come newest first, and the price side depends on the pool.** For pools where our token is the quote token you must pass `token=quote` (or the mint) or you get the other token's price. This is documented but easy to miss.
 
 ## Links
 
 - Repository: https://github.com/Rachasumanth/anchorlimit
-- APK: https://github.com/Rachasumanth/anchorlimit/releases/tag/v1.0.0
+- APK: https://github.com/Rachasumanth/anchorlimit/releases/latest
 - Demo video: <DEMO_VIDEO_URL>
-- Test log: https://github.com/Rachasumanth/anchorlimit/blob/master/docs/VERIFICATION.md
+- Verification log: https://github.com/Rachasumanth/anchorlimit/blob/master/docs/VERIFICATION.md
+- Asset curation: https://github.com/Rachasumanth/anchorlimit/blob/master/docs/CURATION.md
 - Public proxy health check: https://anchorlimit-api.100-49-174-38.sslip.io/v1/health
 
 ## Existing-project note
 
-AnchorLimit was started on Dec 1, 2026 for this hackathon. The README has a section "Built during the hackathon (from Dec 1)".
+The first commit in the repository is dated Dec 10, 2026, inside the hackathon window (Dec 1 to Dec 15). Everything in it was built during the hackathon on top of the official Solana Mobile template. The README has a section "Built during the hackathon".

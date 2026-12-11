@@ -1,0 +1,93 @@
+# AnchorLimit: Solana dApp Store listing manifest.
+#
+# IMPORTANT: the current dApp Store flow (docs.solanamobile.com/dapp-store/submit-new-app and
+# /publishing-cli, checked 2026-12-11) is portal-backed. Listing fields are entered in the Publisher Portal
+# (https://publish.solanamobile.com) and `dapp-store --apk-file ... --keypair ... --whats-new ...` only uploads
+# new versions; the CLI (@solana-mobile/dapp-store-cli 1.0.1) does not read a config.yaml. This file keeps the
+# legacy publisher/app/release/catalog layout so every value lives in one reviewed place and can be copied
+# into the portal form. Tokens in <ANGLE_BRACKETS> are unknown until the publisher account exists; see README.md.
+
+publisher:
+  name: <PUBLISHER_NAME>
+  website: <PUBLISHER_WEBSITE>
+  email: <PUBLISHER_EMAIL>
+  address: <PUBLISHER_WALLET_ADDRESS>   # publisher wallet; required for all future updates, back it up
+
+app:
+  name: AnchorLimit                     # max 25 characters
+  android_package: com.anchorlimit.app  # case-sensitive, cannot change later
+  address: <APP_NFT_MINT_ADDRESS>       # filled after the portal mints the App NFT
+  urls:
+    website: <PUBLISHER_WEBSITE>
+    support_email: <PUBLISHER_EMAIL>
+    privacy_policy_url: https://github.com/Rachasumanth/anchorlimit/blob/master/docs/PRIVACY.md
+    license_url: https://github.com/Rachasumanth/anchorlimit/blob/master/app/LICENSE
+    terms_of_use_url: <TERMS_OF_USE_URL>   # portal requires its own public HTTPS page
+  media:
+    - purpose: icon
+      width: 512
+      height: 512
+      uri: assets/icon-512.png
+
+release:
+  address: <RELEASE_NFT_MINT_ADDRESS>   # filled after the portal publishes the release onchain
+  android_details:
+    android_package: com.anchorlimit.app
+    version: 1.1.0
+    version_code: 3
+    min_sdk: 24
+    target_sdk: 36
+    locales: [en-US]
+    permissions:                         # final merged list is verified on the built APK, see README.md
+      - android.permission.INTERNET
+      - android.permission.POST_NOTIFICATIONS
+      - android.permission.VIBRATE
+      - android.permission.ACCESS_NETWORK_STATE
+      - android.permission.FOREGROUND_SERVICE
+      - android.permission.RECEIVE_BOOT_COMPLETED
+      - android.permission.WAKE_LOCK
+  files:
+    - purpose: install
+      mime: application/vnd.android.package-archive
+      uri: <APK_URI>                     # public HTTPS URL, or pass --apk-file to the CLI instead
+      # Signed with the release key (arm64-v8a only). Debug builds are rejected.
+  catalog:
+    en-US:
+      name: AnchorLimit
+      short_description: Anchor your buy to fair value   # max 50 characters
+      long_description: |
+        Instant swaps on thin Solana markets hide a spread. AnchorLimit shows it, then lets you
+        set a limit order below fair value and sign it with your wallet.
+
+        - See the spread: for 12 curated assets (eight tokenized stocks and ETFs, four long-tail
+          tokens) compare the price you would pay on Jupiter for your trade size with the
+          CoinGecko global reference price. No wallet needed.
+        - Anchor a limit order: drag a one-thumb slider (with haptic ticks) to choose how far
+          below the reference price your buy trigger sits, then pick size, expiry and slippage.
+        - Sign with your wallet: connects through Mobile Wallet Adapter and places the order on
+          Jupiter Trigger V2. Re-anchor or cancel open orders from the Orders screen.
+        - Local alerts: get notified when a spread crosses your threshold or an order fills.
+
+        No account, no ads, no analytics. Reference prices powered by CoinGecko. The reference
+        is not an exchange quote, and the fill price is not guaranteed.
+      new_in_version: |
+        Release hardening: smaller permission set, no developer client, privacy policy.
+      testing_instructions: |
+        Install the APK on a device with an MWA 2.0 wallet (Phantom, Solflare or the Seeker wallet).
+        The spread list loads without a wallet. To place an order the wallet needs USDC (minimum
+        order $11) and a little SOL. Steps: docs/TEST_PLAN_PHONE.md in the repository.
+  media:
+    - purpose: banner
+      width: 1200
+      height: 600
+      uri: assets/banner-1200x600.png
+    # 4 to 8 real phone screenshots, all the same size as the first (portrait 9:16, at least 1080 px wide).
+    # Files are added from the Device Farm run; see assets/screenshots/README.md.
+    - purpose: screenshot
+      uri: assets/screenshots/01-spreads.png
+    - purpose: screenshot
+      uri: assets/screenshots/02-longtail.png
+    - purpose: screenshot
+      uri: assets/screenshots/03-order-slider.png
+    - purpose: screenshot
+      uri: assets/screenshots/04-alerts.png

@@ -7,10 +7,10 @@ Everything below was run against the proxy (`proxy/server.mjs`, Node) on 2026-12
 | What | Command |
 |---|---|
 | Unit tests | `cd proxy && node --test` (6 tests, 6 pass) |
-| Run proxy locally | `cd proxy && set -a && . ~/manager/secrets/anchorlimit-proxy.env && set +a && PORT=8799 node server.mjs` |
+| Run proxy locally | `cd proxy && set -a && . /path/to/private.env && set +a && PORT=8799 node server.mjs` (the private env file holds the two API keys and is not in the repo) |
 | Route checks | `cd scripts && BASE=http://127.0.0.1:8799 node verify-routes.mjs` (30/30 pass locally, 30/30 pass on the public URL) |
 | Trigger V2 flow | `cd scripts && BASE=http://127.0.0.1:8799 POLL_SECS=120 node trigger-flow.mjs` |
-| Deploy | `~/manager/deploy/anchorlimit-proxy.sh` |
+| Deploy | the host's deploy script (rsync of `proxy/` plus a systemd restart) |
 
 ## Proxy changes verified by tests
 
