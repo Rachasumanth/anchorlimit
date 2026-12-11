@@ -220,3 +220,19 @@ The first screenshot was taken about a second after launch, so its premium rows 
 | Input validation | Garbage typed by the monkey into the offset field shows "Anchor offset must be between 0.1% and 20%." |
 
 **Not verified (needs a phone with a wallet, or money).** This is the part that matters for the defect above: Device Farm's Monkey cannot drive a wallet app, so **connecting to a wallet with the new identity has not been run on any wallet**, including the Mock MWA Wallet. The identity is checked against the walletlib source and by unit test, not by an actual `authorize` call. Also not verified: signing the verification message, the on-device fallback with a real wallet, the session retry on a slow wallet, notification taps (warm and cold start), the Seeker badge on a Seeker, and any funded order, Re-Anchor or cancel. The phone test plan (`docs/TEST_PLAN_PHONE.md`) covers all of these for Phantom, Solflare and the Mock MWA Wallet.
+
+## v1.1.2: full wallet flow on a real phone (2026-12-11 14:11 UTC)
+
+AWS Device Farm, physical Google Pixel 8a (Android 17), release APK v1.1.2 (sha256 `09c76fe4…`), Solana Mobile's Mock MWA Wallet (built from upstream `d444aff`) installed beside it. A shell driver (uiautomator dump + taps) ran the flow and `screenrecord` captured it. Run: `arn:aws:devicefarm:us-west-2:<account>:run:cd3c9575-ab55-4547-8d46-aff6eddcf89d/b1c97ff6-dfd1-482c-a911-0b531d01f3e2` (PASSED, 2.2 device minutes).
+
+| Step | Result |
+|---|---|
+| Tap **Connect wallet** | Wallet sheet "AnchorLimit wants to connect" with the app icon (relative `icon.png` resolved against the identity URI) |
+| Approve | Wallet returns to AnchorLimit within about 1 s (no network inside the session) |
+| Second trip | Wallet sheet "Sign message(s)" carrying Jupiter's real ownership challenge for the connected address |
+| Approve | **Wallet verified ✓**, "Signed in to Jupiter with a message signature. No funds moved." |
+| Order screen | Live CoinGecko reference, Jupiter quote, 7-day pool chart with trigger line, slider, "Before you sign" box |
+
+Screens: `docs/screenshots/device-flow/`. Not covered by this run: Phantom and Solflare (no wallet app with a key can be scripted on Device Farm), notifications, a funded order.
+
+The identity domain https://anchorlimit.100-49-174-38.sslip.io serves `/.well-known/assetlinks.json` for `com.anchorlimit.app` with the release certificate (Google's Digital Asset Links API returns the statement), so wallets that verify app identity can confirm it.
