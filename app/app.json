@@ -2,7 +2,7 @@
   "expo": {
     "name": "AnchorLimit",
     "slug": "anchorlimit",
-    "version": "1.1.1",
+    "version": "1.1.2",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "anchorlimit",
@@ -44,7 +44,7 @@
       ],
       "predictiveBackGestureEnabled": false,
       "package": "com.anchorlimit.app",
-      "versionCode": 4,
+      "versionCode": 5,
       "permissions": [
         "android.permission.POST_NOTIFICATIONS",
         "android.permission.VIBRATE"

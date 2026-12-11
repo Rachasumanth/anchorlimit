@@ -81,9 +81,17 @@ async function authorize(wallet: MobileWallet, token?: string): Promise<Auth> {
   return { authToken: r.auth_token, address: toBase58(account.address), addressB64: account.address }
 }
 
+/** Rejects if `p` does not settle in `ms`. Used for calls that need no user action, so a silent wallet cannot hang the app. */
+function withTimeout<T>(p: Promise<T>, ms: number, what: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const t = setTimeout(() => reject(new Error(`The wallet did not answer ${what} in time.`)), ms)
+    p.then((v) => { clearTimeout(t); resolve(v) }, (e) => { clearTimeout(t); reject(e) })
+  })
+}
+
 async function readCaps(wallet: MobileWallet): Promise<WalletCaps> {
   try {
-    const c = await wallet.getCapabilities()
+    const c = await withTimeout(wallet.getCapabilities(), 4000, 'the capabilities request')
     const features = Array.isArray(c.features) ? c.features : null
     return { signTransactions: features ? features.includes(SIGN_TRANSACTIONS) : null, maxTransactions: typeof c.max_transactions_per_request === 'number' ? c.max_transactions_per_request : null }
   } catch {
@@ -164,39 +172,45 @@ export type MessageSource = {
 }
 export type SignedMessage = { address: string; message: Uint8Array; signature: Uint8Array; usedFallback: boolean; prepareError: string | null }
 
-async function signIn(wallet: MobileWallet, auth: Auth, src: MessageSource): Promise<SignedMessage> {
-  let message: Uint8Array
-  let usedFallback = false
-  let prepareError: string | null = null
+/**
+ * Builds the message BEFORE any wallet session opens. Network calls inside an open MWA session leave the wallet
+ * waiting with nothing on screen (Phantom shows no feedback after "Connect" while the dApp is busy), and some phones
+ * throttle a backgrounded app's network, so the wallet session only ever carries wallet requests.
+ */
+async function prepareMessage(address: string, src: MessageSource): Promise<{ message: Uint8Array; usedFallback: boolean; prepareError: string | null }> {
   try {
-    message = await src.prepare(auth.address)
+    return { message: await withTimeout(src.prepare(address), 12000, 'the sign-in challenge'), usedFallback: false, prepareError: null }
   } catch (e) {
-    // Jupiter or the proxy is unreachable (or refused): sign a local message instead, in the same wallet trip.
-    usedFallback = true
-    prepareError = e instanceof Error ? e.message : String(e)
-    message = src.fallback(auth.address)
+    // Jupiter or the proxy is unreachable or slow: sign a local message instead.
+    return { message: src.fallback(address), usedFallback: true, prepareError: e instanceof Error ? e.message : String(e) }
   }
-  const r = await wallet.signMessages({ addresses: [auth.addressB64], payloads: [toB64(message)] })
-  return { address: auth.address, message, signature: extractSignature(fromB64(r.signed_payloads[0])), usedFallback, prepareError }
 }
 
-/** Connect and sign one message in a single wallet session (one trip to the wallet app instead of two). */
+async function signPrepared(address: string, prepared: { message: Uint8Array; usedFallback: boolean; prepareError: string | null }): Promise<SignedMessage> {
+  return withSession(async (wallet, auth) => {
+    const r = await wallet.signMessages({ addresses: [auth.addressB64], payloads: [toB64(prepared.message)] })
+    if (!r.signed_payloads?.[0]) throw new Error('The wallet returned no signature.')
+    return { address, ...prepared, signature: extractSignature(fromB64(r.signed_payloads[0])) }
+  })
+}
+
+/**
+ * Connect, then sign one message. Two short wallet trips with the network work in between, back in AnchorLimit:
+ * trip 1 only authorizes (the wallet returns to the app as soon as the user taps Connect), trip 2 re-authorizes
+ * silently with the token and asks for the signature. If trip 2 fails, the wallet stays connected.
+ */
 export async function walletConnectAndSign(src: MessageSource): Promise<SignedMessage> {
-  try {
-    const out = await runSession(async (wallet) => {
-      const auth = await authorize(wallet)
-      const caps = await readCaps(wallet)
-      await persist({ ...auth, caps })
-      return signIn(wallet, auth, src)
-    })
-    return out
-  } catch (e) {
-    throw friendlyWalletError(e)
-  }
+  const address = await walletConnect()
+  const prepared = await prepareMessage(address, src)
+  return signPrepared(address, prepared)
 }
 
 /** Sign one message for the already-connected account (used by "Sign again" and a later verification). */
-export const walletSignChallenge = (src: MessageSource): Promise<SignedMessage> => withSession((wallet, auth) => signIn(wallet, auth, src))
+export async function walletSignChallenge(src: MessageSource): Promise<SignedMessage> {
+  const s = await load()
+  if (!s) throw new Error('Connect your wallet first.')
+  return signPrepared(s.address, await prepareMessage(s.address, src))
+}
 
 /** Forgets the wallet on this phone. It does not open the wallet app; revoke access from the wallet's connected-apps list if you want. */
 export async function walletDisconnect(): Promise<void> {
