@@ -6,6 +6,7 @@ import { Attribution, Button, Card, Chip, text } from '@/components/ui'
 import { DEFAULT_ALERTS, MAX_WATCHED, THRESHOLDS, type AlertSettings } from '@/lib/alerts-logic'
 import { loadSettings, requestPermission, runChecks, saveSettings, sendLocal, setupNotifications } from '@/lib/alerts'
 import { registerAlertTask } from '@/lib/background'
+import { runSelfTest } from '@/lib/selftest'
 import { notify } from '@/lib/confirm'
 import { c } from '@/lib/theme'
 
@@ -60,6 +61,16 @@ export default function Alerts() {
     }
   }
 
+  const diagnose = async () => {
+    try {
+      setBusy(true)
+      const r = await runSelfTest()
+      notify(r.ok ? 'Self-test passed' : 'Self-test found a problem', r.report)
+    } finally {
+      setBusy(false)
+    }
+  }
+
   const watching = Object.keys(s.watched).length
 
   return (
@@ -109,6 +120,7 @@ export default function Alerts() {
       </Card>
 
       <Button title="Send test alert and check now" onPress={test} busy={busy} />
+      <Button title="Run self-test" kind="ghost" onPress={diagnose} busy={busy} />
       <Text style={[text.dim, { textAlign: 'center' }]}>
         {granted === false ? 'Notifications are off for this app. ' : ''}Watching {watching} of {MAX_WATCHED}.
       </Text>

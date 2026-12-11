@@ -60,6 +60,8 @@ function friendly(e: unknown): Error {
       return new Error('Request was declined in the wallet.')
     case -5:
       return new Error('The wallet cannot sign that many items at once.')
+    case -32601:
+      return new Error('This wallet does not support signing without sending, which AnchorLimit needs. Update the wallet app or try Phantom or Solflare.')
   }
   return e instanceof Error ? e : new Error(msg)
 }
