@@ -52,7 +52,7 @@
     }
   },
   "main": "./index.js",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "scripts": {
     "android:build": "expo prebuild -p android",
     "build": "tsc --noEmit && npm run android:build",

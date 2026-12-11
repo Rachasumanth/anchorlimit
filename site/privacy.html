@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AnchorLimit Privacy Policy</title>
+<meta name="description" content="What data the AnchorLimit Android app stores on your device and sends off it.">
+<meta name="theme-color" content="#0b0f14">
+<link rel="icon" href="/icon.png">
+<meta property="og:type" content="website">
+<meta property="og:title" content="AnchorLimit Privacy Policy">
+<meta property="og:description" content="What data the AnchorLimit Android app stores on your device and sends off it.">
+<meta property="og:image" content="https://anchorlimit.100-49-174-38.sslip.io/icon.png">
+<meta property="og:url" content="https://anchorlimit.100-49-174-38.sslip.io/privacy.html">
+<style>
+:root{--bg:#0b0f14;--card:#141b24;--border:#243041;--text:#e8eef6;--dim:#8a9bb0;--accent:#4cc9a6}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+main{max-width:720px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:28px;line-height:1.2;margin:0 0 8px}
+h2{font-size:19px;margin:28px 0 8px}
+p{margin:0 0 12px}
+a{color:var(--accent)}
+.dim,.pitch{color:var(--dim)}
+.pitch{font-size:17px;margin-bottom:20px}
+.head{display:flex;align-items:center;gap:14px;margin-bottom:12px}
+.head img{width:56px;height:56px;border-radius:12px;border:1px solid var(--border);flex:none}
+.card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px;margin:16px 0}
+.btn{display:block;text-align:center;background:var(--accent);color:#06130f;font-weight:700;font-size:18px;text-decoration:none;border-radius:10px;padding:14px 16px;margin:4px 0 10px}
+ul{margin:0;padding-left:20px}
+li{margin:0 0 6px}
+table{width:100%;border-collapse:collapse;margin:8px 0 14px;font-size:15px}
+th,td{text-align:left;vertical-align:top;border:1px solid var(--border);padding:8px}
+th{background:var(--card)}
+code{background:var(--card);border:1px solid var(--border);border-radius:4px;padding:1px 5px;font-size:.92em;overflow-wrap:anywhere}
+.links{display:flex;flex-wrap:wrap;gap:8px 18px;padding:0;list-style:none}
+.links li{margin:0}
+footer{margin-top:28px;padding-top:14px;border-top:1px solid var(--border);color:var(--dim);font-size:14px}
+</style>
+</head>
+<body>
+<main>
+<div class="head">
+<img src="/icon.png" width="56" height="56" alt="AnchorLimit icon">
+<div><h1>AnchorLimit Privacy Policy</h1><div class="dim">Last updated: 2026-12-11</div></div>
+</div>
+<p><a href="/">&larr; AnchorLimit</a></p>
+
+<p>AnchorLimit (package <code>com.anchorlimit.app</code>) is an Android app that compares Solana token prices with a CoinGecko reference price and helps you place limit orders. This page describes what data the app handles. It is also published at <a href="https://anchorlimit.100-49-174-38.sslip.io/privacy.html">https://anchorlimit.100-49-174-38.sslip.io/privacy.html</a>.</p>
+
+<div class="card"><strong>Short version:</strong> no accounts, no analytics, no ads, no tracking SDKs. The app keeps its settings on your phone and sends only what it needs to price data and Jupiter orders through the project's proxy server.</div>
+
+<h2>Data stored on your device</h2>
+<table>
+<thead><tr><th>Data</th><th>Where</th><th>Why</th></tr></thead>
+<tbody>
+<tr><td>Connected wallet address and Mobile Wallet Adapter authorization token</td><td>App storage (AsyncStorage)</td><td>Keep you connected between launches.</td></tr>
+<tr><td>Jupiter refresh token</td><td>Android Keystore, through <code>expo-secure-store</code></td><td>Check whether your orders were filled and send you a notification.</td></tr>
+<tr><td>Alert settings, watched assets, notification history</td><td>App storage (AsyncStorage)</td><td>Run price and order-fill alerts.</td></tr>
+<tr><td>Cached result of the Seeker device ownership check, per wallet address, for 10 minutes</td><td>App storage (AsyncStorage)</td><td>Decide how many assets you can watch.</td></tr>
+</tbody>
+</table>
+<p>The app never sees your wallet's private keys. Signing happens inside your wallet app.</p>
+
+<h2>Data sent off your device</h2>
+<p>All network requests go to the AnchorLimit proxy (a small server operated by the project). The proxy holds the API keys, so no keys ship inside the app.</p>
+<ul>
+<li><strong>Wallet address.</strong> Sent to the proxy for balance lookups, order lists and the Seeker ownership check, and forwarded to Jupiter (order APIs) and Solana RPC.</li>
+<li><strong>Jupiter sign-in and order calls.</strong> Authentication, order creation, edit, cancel and history requests are forwarded to Jupiter. Order deposits are signed by your wallet and submitted to Solana.</li>
+<li><strong>Asset prices.</strong> The proxy requests prices from CoinGecko and Jupiter. These requests carry no personal data about you. The list of tokens the app shows is fixed in the app, so you do not enter token addresses.</li>
+</ul>
+<p>The proxy keeps no database of requests. It holds short-lived price caches and rate-limit counters in memory. The web host in front of the proxy may log IP addresses and request paths for abuse prevention and operations, under that host's own retention rules.</p>
+
+<h2>Third parties</h2>
+<ul>
+<li><strong>CoinGecko</strong>: reference prices. <a href="https://www.coingecko.com/en/privacy">https://www.coingecko.com/en/privacy</a></li>
+<li><strong>Jupiter</strong> (Trigger V2 orders; order funds are held in a Privy-managed vault during an open order): <a href="https://jup.ag">https://jup.ag</a> and Privy's privacy policy at <a href="https://privy.io">https://privy.io</a></li>
+<li><strong>Solana RPC provider</strong>: balance and transaction submission. Blockchain data is public by nature, so transactions you sign are visible on-chain.</li>
+<li><strong>Your wallet app</strong> (for example Phantom, Solflare, Seeker wallet): governed by its own policy.</li>
+</ul>
+<p>AnchorLimit does not sell or share data for advertising.</p>
+
+<h2>Notifications</h2>
+<p>Alerts are local notifications generated on your phone. The app asks for notification permission. It does not use Firebase Cloud Messaging or any push service. Tapping a notification follows a link that can open only the app's own screens (an asset's order screen, prefilled, or the Orders screen). It never places an order on its own.</p>
+
+<h2>Deleting your data</h2>
+<ul>
+<li>In the app, choose <strong>Disconnect wallet</strong>. This clears the wallet data stored on your phone (wallet address and Mobile Wallet Adapter authorization token) and the stored Jupiter token (the refresh token in the Android Keystore).</li>
+<li>Or clear the app's data (Android Settings &gt; Apps &gt; AnchorLimit &gt; Storage &gt; Clear data) or uninstall the app. This removes everything stored on your phone.</li>
+<li>Server-side, the proxy does not keep per-user data to delete. Orders and transactions live on Jupiter and on-chain, and you manage them with Jupiter or through the Orders screen (cancel returns your USDC).</li>
+</ul>
+
+<h2>Children</h2>
+<p>The app is not directed at children under 13.</p>
+
+<h2>Changes</h2>
+<p>Updates to this policy are published in this file, with the date above.</p>
+
+<h2>Contact</h2>
+<p>&lt;PUBLISHER_EMAIL&gt;</p>
+<p>You can also open an issue at <a href="https://github.com/Rachasumanth/anchorlimit/issues">https://github.com/Rachasumanth/anchorlimit/issues</a>.</p>
+
+<footer><a href="/">AnchorLimit</a> &middot; <a href="/terms.html">Terms of use</a> &middot; <a href="https://www.coingecko.com/?utm_source=anchorlimit&amp;utm_medium=referral">Price data by CoinGecko</a></footer>
+</main>
+</body>
+</html>

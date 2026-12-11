@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import * as Haptics from 'expo-haptics'
-import { ASSETS } from '@/constants/assets'
 import { Attribution, Button, Card, Chip, text } from '@/components/ui'
 import { DEFAULT_ALERTS, THRESHOLDS, type AlertSettings } from '@/lib/alerts-logic'
 import { useWallet } from '@/components/wallet-context'
 import { useSeeker } from '@/components/seeker-badge'
 import { BASE_WATCH, SEEKER_WATCH, watchLimit } from '@/lib/seeker'
-import { loadSettings, requestPermission, runChecks, saveSettings, sendLocal, setupNotifications } from '@/lib/alerts'
+import { SPREAD_CATEGORY, assetLink, loadSettings, requestPermission, runChecks, saveSettings, sendLocal, setupNotifications } from '@/lib/alerts'
+import { ASSETS } from '@/constants/assets'
 import { registerAlertTask } from '@/lib/background'
 import { runSelfTest } from '@/lib/selftest'
 import { notify } from '@/lib/confirm'
@@ -56,7 +56,14 @@ export default function Alerts() {
     try {
       setBusy(true)
       if (!granted && !(await enable())) return
-      await sendLocal('AnchorLimit test alert', 'Alerts work. You will be told when a watched spread crosses your threshold or an order fills.')
+      // The test alert always carries a deep link, so tapping it opens an order screen even when no real premium alert is due.
+      const first = Object.keys(s.watched)[0] ?? ASSETS[2].mint
+      await sendLocal(
+        'AnchorLimit test alert',
+        'Alerts work. Tap this to open the order screen with an order prefilled. Nothing is placed or signed.',
+        { url: assetLink(first, 50, 0.4) },
+        SPREAD_CATEGORY,
+      )
       const r = await runChecks(Date.now(), { forceFills: true })
       notify('Checked now', `Spread alerts sent: ${r.spreads}. Order fills announced: ${r.fills}.`)
     } catch (e: any) {

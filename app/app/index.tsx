@@ -73,7 +73,7 @@ function AssetRow({ asset, size, ref_, q, onPress }: { asset: Asset; size: numbe
       <View style={{ flex: 1, gap: 2 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <Text style={text.h2}>{asset.symbol}</Text>
-          {asset.kind === 'spl' ? <Text style={s.thin}>Thin market</Text> : null}
+          {asset.thin ? <Text style={s.thin}>Thin market</Text> : null}
         </View>
         <Text style={text.dim}>{asset.name}</Text>
         <Text style={text.dim}>Reference {ref_ ? fmtUsd(ref_.usd) : '…'}{ref_?.change24h != null ? `  ·  24h ${fmtPct(ref_.change24h, 1)}` : ''}</Text>

@@ -39,13 +39,20 @@ export function WalletCard() {
       {v.state === 'ok' ? (
         <>
           <Text style={[text.body, { color: c.accent, fontWeight: '600' }]}>Wallet verified ✓</Text>
-          <Text style={text.dim}>
-            Signed in to Jupiter with a message signature. No funds moved.{' '}
-            {v.vault ? `Order vault ${short(v.vault)}.` : 'No order vault yet: it is created when you place your first order.'}
-          </Text>
+          {v.mode === 'device' ? (
+            <Text style={text.dim}>
+              Signature checked on this phone, because Jupiter could not be reached right now. No funds moved. Try again later to sign in to Jupiter as well.
+            </Text>
+          ) : (
+            <Text style={text.dim}>
+              {v.earlier ? 'You signed earlier; the Jupiter sign-in restarts when you open Orders or place an order. ' : 'Signed in to Jupiter with a message signature. '}No funds moved.{' '}
+              {v.vault ? `Order vault ${short(v.vault)}.` : 'No order vault yet: it is created when you place your first order.'}
+            </Text>
+          )}
+          <Button title="Sign again" kind="ghost" onPress={() => verify()} style={{ minHeight: 40 }} />
         </>
       ) : v.state === 'checking' ? (
-        <Text style={text.dim}>Verifying: approve the message in your wallet. It does not move funds.</Text>
+        <Text style={text.dim}>Approve the request in your wallet. It signs a message only and does not move funds.</Text>
       ) : (
         <>
           {v.state === 'failed' ? <Text style={[text.body, { color: c.bad }]}>Not verified: {v.error}</Text> : <Text style={text.dim}>Connected. Verify to prove you own this wallet: one free message signature.</Text>}

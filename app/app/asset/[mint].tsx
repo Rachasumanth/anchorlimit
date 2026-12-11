@@ -10,7 +10,7 @@ import { getBalances, getQuote, getReferences, type Quote } from '@/lib/api'
 import { confirm, notify } from '@/lib/confirm'
 import { anchorComparison, anchorSavings, checkOrder, fmtPct, fmtTokens, fmtUsd, MAX_OFFSET_PCT, MIN_OFFSET_PCT, MIN_ORDER_USD, parseDecimal, spreadPenalty, triggerPriceFromOffset } from '@/lib/math'
 import { c } from '@/lib/theme'
-import { describeTouches, getMarket, triggerTouches, type MarketData } from '@/lib/market'
+import { describeTouches, filterOutlierCandles, getMarket, outlierNote, triggerTouches, type MarketData } from '@/lib/market'
 import { createOrder } from '@/lib/trigger'
 import { useReferences } from '@/lib/useMarket'
 
@@ -34,6 +34,7 @@ export default function OrderScreen() {
   const [market, setMarket] = useState<MarketData | null>(null)
   const [marketErr, setMarketErr] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [connecting, setConnecting] = useState(false)
   const [done, setDone] = useState<{ id: string; tx: string } | null>(null)
 
   const usd = parseDecimal(usdText)
@@ -74,7 +75,9 @@ export default function OrderScreen() {
   const trigger = useMemo(() => (ref != null && offset >= 0 ? Number(triggerPriceFromOffset(ref, offset).toPrecision(6)) : null), [ref, offset])
   const exec = quote && quote.usd === usd ? quote.pricePerToken : null
   const check = checkOrder({ usd, offsetPct: offset, usdcBalance: bal?.usdc ?? null, solBalance: bal?.sol ?? null, execPrice: exec, trigger })
-  const touches = market && trigger != null ? triggerTouches(market.candles, trigger) : null
+  // Bad prints are removed before the chart and the touch count use the candles (see filterOutlierCandles).
+  const cleaned = useMemo(() => (market ? filterOutlierCandles(market.candles) : null), [market])
+  const touches = cleaned && trigger != null ? triggerTouches(cleaned.candles, trigger) : null
   const needsFunds = bal != null && (bal.usdc < MIN_ORDER_USD || bal.sol < 0.003)
   const ready = ref != null && exec != null && trigger != null && check.errors.length === 0
 
@@ -83,10 +86,22 @@ export default function OrderScreen() {
   const cmp = exec != null && trigger != null ? anchorComparison(usd, exec, trigger) : null
   const sav = exec != null && trigger != null && ref != null ? anchorSavings(usd, exec, trigger, ref) : null
 
+  const connectOnly = async () => {
+    try {
+      setConnecting(true)
+      await connect()
+    } catch (e: any) {
+      notify('Wallet', e.message ?? String(e))
+    } finally {
+      setConnecting(false)
+    }
+  }
+
   const place = async () => {
     try {
       setBusy(true)
-      const wallet = address ?? (await connect())
+      if (!address) return // the button reads "Connect wallet" in that case and never gets here; kept as a guard
+      const wallet = address
       // Check funds right before anything is signed. An unfunded deposit makes Jupiter wait and leave a stuck order.
       const funds = await getBalances(wallet).catch(() => null)
       if (!funds) throw new Error('Could not check your wallet balance. Check your connection and try again.')
@@ -161,7 +176,8 @@ export default function OrderScreen() {
           {market ? (
             <>
               <PoolInfo pool={market.pool} />
-              <MarketChart candles={market.candles} trigger={trigger} symbol={asset.symbol} />
+              <MarketChart candles={cleaned?.candles ?? market.candles} trigger={trigger} symbol={asset.symbol} />
+              {cleaned && outlierNote(cleaned.removed) ? <Text style={text.dim}>{outlierNote(cleaned.removed)}</Text> : null}
               {touches ? <Text style={text.body}>{describeTouches(touches)}</Text> : null}
               <Text style={text.dim}>History only: it says nothing about whether this order will fill. The trigger line moves with the slider.</Text>
             </>
@@ -242,8 +258,12 @@ export default function OrderScreen() {
           </Card>
         ) : null}
 
-        <Button title={address ? 'Sign & place order' : 'Connect wallet & place order'} onPress={place} busy={busy} disabled={!ready} />
-        <Text style={[text.dim, { textAlign: 'center' }]}>You will approve a sign-in message and then the deposit in your wallet.</Text>
+        {address ? (
+          <Button title="Sign & place order" onPress={place} busy={busy} disabled={!ready} />
+        ) : (
+          <Button title="Connect wallet" onPress={connectOnly} busy={connecting} />
+        )}
+        <Text style={[text.dim, { textAlign: 'center' }]}>Your wallet will ask you to approve the USDC deposit. If your Jupiter session has expired, it first asks for one free message signature.</Text>
       </ScrollView>
     </KeyboardAvoidingView>
   )

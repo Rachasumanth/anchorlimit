@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AnchorLimit: anchor your buy to fair value</title>
+<meta name="description" content="See what an instant buy of a Solana token costs above its fair price, then anchor a limit order below it and sign it with your wallet.">
+<meta name="theme-color" content="#0b0f14">
+<link rel="icon" href="/icon.png">
+<meta property="og:type" content="website">
+<meta property="og:title" content="AnchorLimit: anchor your buy to fair value">
+<meta property="og:description" content="See what an instant buy of a Solana token costs above its fair price, then anchor a limit order below it and sign it with your wallet.">
+<meta property="og:image" content="https://anchorlimit.100-49-174-38.sslip.io/icon.png">
+<meta property="og:url" content="https://anchorlimit.100-49-174-38.sslip.io/">
+<style>
+:root{--bg:#0b0f14;--card:#141b24;--border:#243041;--text:#e8eef6;--dim:#8a9bb0;--accent:#4cc9a6}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+main{max-width:720px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:28px;line-height:1.2;margin:0 0 8px}
+h2{font-size:19px;margin:28px 0 8px}
+p{margin:0 0 12px}
+a{color:var(--accent)}
+.dim,.pitch{color:var(--dim)}
+.pitch{font-size:17px;margin-bottom:20px}
+.head{display:flex;align-items:center;gap:14px;margin-bottom:12px}
+.head img{width:56px;height:56px;border-radius:12px;border:1px solid var(--border);flex:none}
+.card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px;margin:16px 0}
+.btn{display:block;text-align:center;background:var(--accent);color:#06130f;font-weight:700;font-size:18px;text-decoration:none;border-radius:10px;padding:14px 16px;margin:4px 0 10px}
+ul{margin:0;padding-left:20px}
+li{margin:0 0 6px}
+table{width:100%;border-collapse:collapse;margin:8px 0 14px;font-size:15px}
+th,td{text-align:left;vertical-align:top;border:1px solid var(--border);padding:8px}
+th{background:var(--card)}
+code{background:var(--card);border:1px solid var(--border);border-radius:4px;padding:1px 5px;font-size:.92em;overflow-wrap:anywhere}
+.links{display:flex;flex-wrap:wrap;gap:8px 18px;padding:0;list-style:none}
+.links li{margin:0}
+footer{margin-top:28px;padding-top:14px;border-top:1px solid var(--border);color:var(--dim);font-size:14px}
+</style>
+</head>
+<body>
+<main>
+<div class="head">
+<img src="/icon.png" width="56" height="56" alt="AnchorLimit icon">
+<div><h1>AnchorLimit</h1></div>
+</div>
+<p class="pitch">See what an instant buy of a Solana token costs above its fair price, then anchor a limit order below it and sign it with your wallet.</p>
+
+<div class="card">
+<a class="btn" href="/anchorlimit.apk">Download APK</a>
+<p style="margin:0"><strong>Version 1.1.1.</strong> Android, arm64. Allow installing unknown apps for your browser when asked.</p>
+</div>
+
+<h2>What the app does</h2>
+<ul>
+<li><strong>Premium list.</strong> Shows the live instant-buy premium of each listed token: the Jupiter executable price against CoinGecko's reference price. No wallet needed.</li>
+<li><strong>Market context.</strong> Shows the CoinGecko top pool and a 7-day hourly chart with your trigger price drawn as a line.</li>
+<li><strong>Free wallet verification.</strong> Connect a Mobile Wallet Adapter wallet and sign one free message to see "Wallet verified". No funds needed.</li>
+<li><strong>Anchored limit order.</strong> Set a buy trigger below the reference price and sign it with your wallet as a Jupiter Trigger V2 order.</li>
+<li><strong>Local alerts.</strong> Notifications on your phone open the order screen prefilled. They never place an order on their own.</li>
+</ul>
+
+<div class="card">
+<strong>Honest limits.</strong> Orders use Jupiter's vault, are mainnet only and need at least $11 USDC. Connecting and verifying a wallet needs no funds.
+</div>
+
+<h2>App identity</h2>
+<p>If your wallet shows this site as the app's identity, this is the right page. Package: <code>com.anchorlimit.app</code>. Version 1.1.1.</p>
+
+<h2>Links</h2>
+<ul class="links">
+<li><a href="https://github.com/Rachasumanth/anchorlimit">GitHub repository</a></li>
+<li><a href="/privacy.html">Privacy policy</a></li>
+<li><a href="/terms.html">Terms of use</a></li>
+<li><a href="https://github.com/Rachasumanth/anchorlimit/tree/master/docs">Docs</a></li>
+</ul>
+
+<p style="margin-top:20px"><a href="https://www.coingecko.com/?utm_source=anchorlimit&amp;utm_medium=referral">Price data by CoinGecko</a></p>
+
+<footer>AnchorLimit is not investment advice. Thin tokens can be hard to sell.</footer>
+</main>
+</body>
+</html>

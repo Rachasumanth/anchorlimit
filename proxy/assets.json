@@ -67,28 +67,8 @@
   "name": "Cartoon Money",
   "mint": "DtcicPCKTKeAh7TDEzTym3hXeoHAoMiBdYJhMYxZpump",
   "decimals": 6,
-  "kind": "spl"
- },
- {
-  "symbol": "OpiumBird",
-  "name": "Opium Bird",
-  "mint": "HmCxqpgxaQng3A73F7vLgJjc9sr6ACFt8CEJwWY2hMGR",
-  "decimals": 6,
-  "kind": "spl"
- },
- {
-  "symbol": "XMAS",
-  "name": "XMAS",
-  "mint": "4jfRNGVvZCCe98hWLPtizGxMAGrCDCVgLzdBHgM2pump",
-  "decimals": 6,
-  "kind": "spl"
- },
- {
-  "symbol": "AU79",
-  "name": "AU79",
-  "mint": "AT13ipG8K4HDyEJm3H1ZVQV2Bw8sihewoLQReSMsYo3o",
-  "decimals": 9,
-  "kind": "spl"
+  "kind": "spl",
+  "thin": true
  },
  {
   "symbol": "YZY",

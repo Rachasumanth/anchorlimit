@@ -4,6 +4,8 @@ import {
   chartSummary,
   dailyBuckets,
   describeTouches,
+  filterOutlierCandles,
+  outlierNote,
   fmtPrice,
   getMarket,
   liquidityLabel,
@@ -322,5 +324,50 @@ describe('parseMarket and getMarket', () => {
     }
     expect(err).toBeInstanceOf(ApiError)
     expect(err).toMatchObject({ status: 404, message: 'no pool' })
+  })
+})
+
+describe('filterOutlierCandles', () => {
+  const candle = (i: number, close: number, low = close * 0.998): Candle => [1_790_000_000 + i * 3600, close, close * 1.002, low, close, 1000]
+  // 168 hourly candles around $348, with small noise.
+  const calm = Array.from({ length: 168 }, (_, i) => candle(i, 348 + Math.sin(i / 7) * 2))
+
+  it('removes a single bad print far below the market (the AAPLx $290 case)', () => {
+    const withBad = calm.map((c, i) => (i === 100 ? candle(i, 290.24) : c))
+    const r = filterOutlierCandles(withBad)
+    expect(r.removed).toBe(1)
+    expect(Math.min(...r.candles.map((c) => c[4]))).toBeGreaterThan(340)
+  })
+  it('keeps ordinary calm-market movement', () => {
+    expect(filterOutlierCandles(calm).removed).toBe(0)
+  })
+  it('keeps a gradual trend and a real regime change', () => {
+    const trend = Array.from({ length: 168 }, (_, i) => candle(i, 100 + i * 0.3))
+    expect(filterOutlierCandles(trend).removed).toBe(0)
+    const step = Array.from({ length: 168 }, (_, i) => candle(i, i < 84 ? 100 : 112))
+    expect(filterOutlierCandles(step).removed).toBeLessThanOrEqual(2)
+  })
+  it('never removes moves under 2% even when the market is perfectly flat', () => {
+    const flat = Array.from({ length: 60 }, (_, i) => candle(i, i === 30 ? 100 * 0.985 : 100, 100 * 0.985))
+    expect(filterOutlierCandles(flat).removed).toBe(0)
+  })
+  it('removes a bad low wick even if the close is normal', () => {
+    const wick = calm.map((c, i) => (i === 50 ? ([c[0], c[1], c[2], 250, c[4], c[5]] as Candle) : c))
+    expect(filterOutlierCandles(wick).removed).toBe(1)
+  })
+  it('does nothing for a short series', () => {
+    const short = [candle(0, 10), candle(1, 50), candle(2, 10)]
+    expect(filterOutlierCandles(short)).toEqual({ candles: short, removed: 0 })
+  })
+  it('makes the touch count honest after the bad print is gone', () => {
+    const withBad = calm.map((c, i) => (i === 100 ? candle(i, 290.24, 289) : c))
+    const trigger = 340
+    expect(triggerTouches(withBad, trigger).daysTouched).toBeGreaterThan(0)
+    expect(triggerTouches(filterOutlierCandles(withBad).candles, trigger).daysTouched).toBe(0)
+  })
+  it('words the note', () => {
+    expect(outlierNote(0)).toBeNull()
+    expect(outlierNote(1)).toBe('1 outlier candle removed from the chart.')
+    expect(outlierNote(3)).toBe('3 outlier candles removed from the chart.')
   })
 })

@@ -56,13 +56,19 @@ export function friendlyWalletError(e: unknown): Error {
     if (code === -3) return new Error('Request was declined in the wallet.')
     if (code === -5) return new Error('The wallet cannot sign that many items at once.')
     if (code === -32601) return new Error('This wallet does not support signing without sending, which AnchorLimit needs. Update the wallet app or try Phantom or Solflare.')
+    if (code === -32602) return new Error(`The wallet rejected how AnchorLimit identifies itself (code -32602: ${message}). Please report this with the wallet name and version.`)
   }
   if (/wallet_not_found|no installed wallet|found no installed wallet/.test(text)) return new Error('No Solana wallet app found. Install Phantom or Solflare, then try again.')
   if (/association cancelled|cancelled by user|association_cancelled/.test(text)) return new Error('Cancelled.')
-  if (/timed out/.test(text)) return new Error('The wallet did not respond in time. Open it and try again.')
+  if (/timed out/.test(text)) return new Error('The wallet did not respond in time. Open your wallet app once, then tap the button again.')
   if (/session.?closed|session_closed|end session|ended/.test(text)) return new Error('The wallet closed before finishing. Try again.')
-  return e instanceof Error ? e : new Error(message)
+  // Anything else keeps its code, so a report from a phone says exactly what the wallet answered.
+  const label = typeof code === 'number' || typeof code === 'string' ? ` (code ${String(code)})` : ''
+  return new Error(`The wallet refused the request${label}: ${message}. Try Phantom or Solflare.`)
 }
+
+/** The Android module reports a missed 10 s association window as a timeout. A second try usually works once the wallet is awake. */
+const isColdStartTimeout = (e: unknown) => /timed out waiting for local association/i.test(`${(e as { code?: unknown })?.code ?? ''} ${e instanceof Error ? e.message : String(e)}`)
 
 const isAuthorizationFailed = (e: unknown) => (e as { code?: unknown })?.code === -1
 
@@ -85,12 +91,40 @@ async function readCaps(wallet: MobileWallet): Promise<WalletCaps> {
   }
 }
 
+/**
+ * Runs `body` inside one MWA session. If `body` produced its result and only closing the session failed (the library
+ * awaits `endSession` in a `finally`, and a rejection there would hide a result the user already approved), the result wins.
+ * A cold-start association timeout is retried once.
+ */
+async function runSession<T>(body: (wallet: MobileWallet) => Promise<T>): Promise<T> {
+  const once = async (): Promise<T> => {
+    let result: { value: T } | null = null
+    try {
+      return await transact(async (wallet) => {
+        const value = await body(wallet)
+        result = { value }
+        return value
+      })
+    } catch (e) {
+      if (result && /end session|ended|closed/i.test(e instanceof Error ? e.message : String(e))) return (result as { value: T }).value
+      throw e
+    }
+  }
+  try {
+    return await once()
+  } catch (e) {
+    if (!isColdStartTimeout(e)) throw e
+    await new Promise((r) => setTimeout(r, 1200))
+    return once()
+  }
+}
+
 /** Opens one wallet session for the connected account. Falls back to a fresh authorization only if the cached token was rejected. */
 async function withSession<T>(run: (wallet: MobileWallet, auth: Auth) => Promise<T>): Promise<T> {
   const s = await load()
   if (!s) throw new Error('Connect your wallet first.')
   try {
-    return await transact(async (wallet) => {
+    return await runSession(async (wallet) => {
       let auth: Auth
       try {
         auth = await authorize(wallet, s.authToken)
@@ -115,13 +149,54 @@ export async function walletCapabilities(): Promise<WalletCaps | null> {
 
 export async function walletConnect(): Promise<string> {
   try {
-    const { auth, caps } = await transact(async (wallet) => ({ auth: await authorize(wallet), caps: await readCaps(wallet) }))
+    const { auth, caps } = await runSession(async (wallet) => ({ auth: await authorize(wallet), caps: await readCaps(wallet) }))
     await persist({ ...auth, caps })
     return auth.address
   } catch (e) {
     throw friendlyWalletError(e)
   }
 }
+
+/** What the message to sign is, and where it came from. `prepare` may reach the network; `fallback` must not. */
+export type MessageSource = {
+  prepare: (address: string) => Promise<Uint8Array>
+  fallback: (address: string) => Uint8Array
+}
+export type SignedMessage = { address: string; message: Uint8Array; signature: Uint8Array; usedFallback: boolean; prepareError: string | null }
+
+async function signIn(wallet: MobileWallet, auth: Auth, src: MessageSource): Promise<SignedMessage> {
+  let message: Uint8Array
+  let usedFallback = false
+  let prepareError: string | null = null
+  try {
+    message = await src.prepare(auth.address)
+  } catch (e) {
+    // Jupiter or the proxy is unreachable (or refused): sign a local message instead, in the same wallet trip.
+    usedFallback = true
+    prepareError = e instanceof Error ? e.message : String(e)
+    message = src.fallback(auth.address)
+  }
+  const r = await wallet.signMessages({ addresses: [auth.addressB64], payloads: [toB64(message)] })
+  return { address: auth.address, message, signature: extractSignature(fromB64(r.signed_payloads[0])), usedFallback, prepareError }
+}
+
+/** Connect and sign one message in a single wallet session (one trip to the wallet app instead of two). */
+export async function walletConnectAndSign(src: MessageSource): Promise<SignedMessage> {
+  try {
+    const out = await runSession(async (wallet) => {
+      const auth = await authorize(wallet)
+      const caps = await readCaps(wallet)
+      await persist({ ...auth, caps })
+      return signIn(wallet, auth, src)
+    })
+    return out
+  } catch (e) {
+    throw friendlyWalletError(e)
+  }
+}
+
+/** Sign one message for the already-connected account (used by "Sign again" and a later verification). */
+export const walletSignChallenge = (src: MessageSource): Promise<SignedMessage> => withSession((wallet, auth) => signIn(wallet, auth, src))
 
 /** Forgets the wallet on this phone. It does not open the wallet app; revoke access from the wallet's connected-apps list if you want. */
 export async function walletDisconnect(): Promise<void> {

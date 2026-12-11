@@ -204,3 +204,44 @@ export function chartSummary(candles: Candle[], trigger: number | null | undefin
   }
   return text
 }
+
+// ---- outlier candles -------------------------------------------------------------------------------------------------
+// A single bad print (for example one hourly close 17% below a week of trading around it) would set the chart floor and
+// make "price traded at or below this trigger" true for a trigger that was never really reached. Candles are dropped when
+// their close is far from the rolling median, using a robust spread (MAD) so one bad print cannot hide itself.
+
+const OUTLIER_WINDOW = 12 // hours on each side, so a 25-hour centered window
+const OUTLIER_MADS = 4
+const OUTLIER_MIN_CLOSE_PCT = 0.02 // never drop a candle whose close is within 2% of the median, however calm the market
+const OUTLIER_MIN_LOW_PCT = 0.05 // a wick must be 5% under the median (and 6 MADs) before it counts as a bad print
+const MIN_FOR_FILTER = 8
+
+function median(a: number[]): number {
+  const s = [...a].sort((x, y) => x - y)
+  const m = s.length >> 1
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2
+}
+
+export type CleanedCandles = { candles: Candle[]; removed: number }
+
+export function filterOutlierCandles(candles: Candle[]): CleanedCandles {
+  if (candles.length < MIN_FOR_FILTER) return { candles, removed: 0 }
+  const keep: Candle[] = []
+  let removed = 0
+  for (let i = 0; i < candles.length; i++) {
+    const lo = Math.max(0, i - OUTLIER_WINDOW)
+    const hi = Math.min(candles.length, i + OUTLIER_WINDOW + 1)
+    const closes = candles.slice(lo, hi).map((c) => c[4])
+    const med = median(closes)
+    const mad = 1.4826 * median(closes.map((v) => Math.abs(v - med)))
+    const c = candles[i]
+    const closeBad = Math.abs(c[4] - med) > Math.max(OUTLIER_MADS * mad, OUTLIER_MIN_CLOSE_PCT * med)
+    const lowBad = med - c[3] > Math.max(6 * mad, OUTLIER_MIN_LOW_PCT * med)
+    if (med > 0 && (closeBad || lowBad)) removed++
+    else keep.push(c)
+  }
+  return { candles: keep, removed }
+}
+
+export const outlierNote = (removed: number): string | null =>
+  removed <= 0 ? null : `${removed} outlier candle${removed === 1 ? '' : 's'} removed from the chart.`

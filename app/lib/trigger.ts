@@ -19,21 +19,32 @@ export const clearSession = () => {
 export { base58Encode }
 type Tokens = { accessToken: string; refreshToken?: string; expiresAt: string }
 
-async function login(address: string): Promise<string> {
+/** Jupiter's ownership challenge for this wallet. It must name the wallet's own address, or the app refuses to sign it. */
+export async function fetchChallenge(address: string): Promise<string> {
   const c = await http<{ challenge: string }>('/v1/trigger/auth/challenge', {
     method: 'POST',
     body: JSON.stringify({ walletPubkey: address, type: 'message' }),
   })
   // Show the user exactly what they sign: Jupiter's ownership challenge for their own address.
   if (!c.challenge.includes(address)) throw new Error('Unexpected sign-in challenge from server. Not signing.')
-  const sig = await walletSignMessage(address, new TextEncoder().encode(c.challenge))
+  return c.challenge
+}
+
+/** Hands Jupiter the signed challenge and keeps the session it returns. */
+export async function completeLogin(address: string, challenge: string, signature: Uint8Array): Promise<string> {
   const t = await http<Tokens>('/v1/trigger/auth/verify', {
     method: 'POST',
-    body: JSON.stringify({ type: 'message', walletPubkey: address, signature: base58Encode(sig), authMode: 'access_refresh' }),
+    body: JSON.stringify({ type: 'message', walletPubkey: address, signature: base58Encode(signature), authMode: 'access_refresh' }),
   })
   session = { address, access: t.accessToken, refresh: t.refreshToken ?? null, expiresAt: Date.parse(t.expiresAt) }
   void saveRefreshToken(address, session.refresh)
   return session.access
+}
+
+async function login(address: string): Promise<string> {
+  const challenge = await fetchChallenge(address)
+  const sig = await walletSignMessage(address, new TextEncoder().encode(challenge))
+  return completeLogin(address, challenge, sig)
 }
 
 async function ensure(address: string, force = false): Promise<string> {
@@ -76,6 +87,16 @@ export const signIn = (address: string) => ensure(address).then(() => undefined)
  * Proves wallet ownership to Jupiter (one wallet signature, no funds, no transaction) and reports the order vault if one
  * exists. A vault is only created when the first order is placed, so a fresh wallet has none.
  */
+export async function vaultOrNull(address: string): Promise<string | null> {
+  try {
+    const v = await authed<{ vaultPubkey: string }>(address, '/v1/trigger/vault')
+    return v.vaultPubkey ?? null
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 404) return null
+    throw e
+  }
+}
+
 export async function verifyWallet(address: string): Promise<{ vault: string | null }> {
   await ensure(address)
   try {

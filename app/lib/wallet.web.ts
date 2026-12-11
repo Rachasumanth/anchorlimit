@@ -30,4 +30,27 @@ export const walletSignTransaction = async (tx: Uint8Array): Promise<Uint8Array>
 
 export const walletCapabilities = async () => null
 
+export type MessageSource = { prepare: (address: string) => Promise<Uint8Array>; fallback: (address: string) => Uint8Array }
+export type SignedMessage = { address: string; message: Uint8Array; signature: Uint8Array; usedFallback: boolean; prepareError: string | null }
+
+async function signWith(src: MessageSource): Promise<SignedMessage> {
+  const address = addr()
+  let message: Uint8Array
+  let usedFallback = false
+  let prepareError: string | null = null
+  try {
+    message = await src.prepare(address)
+  } catch (e) {
+    usedFallback = true
+    prepareError = e instanceof Error ? e.message : String(e)
+    message = src.fallback(address)
+  }
+  return { address, message, signature: nacl.sign.detached(message, kp!.secretKey), usedFallback, prepareError }
+}
+export const walletConnectAndSign = async (src: MessageSource): Promise<SignedMessage> => {
+  kp ??= nacl.sign.keyPair()
+  return signWith(src)
+}
+export const walletSignChallenge = async (src: MessageSource): Promise<SignedMessage> => signWith(src)
+
 export const walletName = 'Web debug wallet (throwaway key)'
