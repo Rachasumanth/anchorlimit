@@ -125,3 +125,26 @@ Request and response field names for challenge, verify, refresh, vault, craft, c
 - App: `tsc --noEmit` clean, `vitest` 21 of 21 pass.
 - APK secret scan (`scripts/scan-secrets.sh`): no key patterns and no exact key values in the repo, git history or the unzipped APK. The JS bundle contains the proxy URL once and none of: `workers.dev`, the web debug wallet, `seeker-connect`, `x-api-key`, `x-cg-pro-api-key`.
 - Not verified: anything that needs a phone (wallet connect and signing, notifications, the background task) and anything that needs real funds (a successful order, Re-Anchor, cancel with funds returned). This machine has no `/dev/kvm`, so no emulator.
+
+
+## Launch crash in v1.0.0 and the v1.0.1 fix (Dec 11, 2026)
+
+**What happened.** v1.0.0 closed immediately on launch. AWS Device Farm reproduced it on a physical Pixel 8a (Android 17) and a Pixel 10 emulator (Android 15): the process died about 40 ms after start with `NoSuchMethodException: androidx.work.impl.WorkDatabase_Impl.<init> []` inside `androidx.startup.InitializationProvider`. Cause: R8 minification removed the no-arg constructor of Room's generated WorkDatabase_Impl, which WorkManager (a dependency of expo-background-task and expo-notifications) creates by reflection at process start. v1.0.0 was shipped without ever running on a device; that is the process gap.
+
+**Fix (v1.0.1, versionCode 2).** `app/plugins/with-release-hardening.js` is an Expo config plugin, so it survives `expo prebuild`. It sets `android.enableMinifyInReleaseBuilds=false` and `android.enableShrinkResourcesInReleaseBuilds=false`, and appends keep rules (Room databases, WorkManager, androidx.startup, Mobile Wallet Adapter, Nitro / quick-crypto, Expo modules) to `proguard-rules.pro`. The APK grows from 44 MB to 52 MB. Same signing certificate as v1.0.0 (SHA-256 fc6e1380...31f3), so it installs over it.
+
+**Regression guard.** `scripts/check-apk.sh` unzips the APK, dumps the dex with `dexdump` and fails unless `androidx.work.impl.WorkDatabase_Impl` has an `<init>()V`. It also checks the package name and the signature. `scripts/build-apk.sh` runs it and renames a failing APK to `anchorlimit.apk.FAILED-CHECK`. Tested both ways: on the v1.0.0 APK it fails with "WorkDatabase_Impl has no <init>()V"; on v1.0.1 it prints "check-apk: PASS".
+
+**Device verification.** AWS Device Farm, region us-west-2, physical Google Pixel 8a, Android 17. Run id `8a19493a-91d6-4c6d-87d4-b3fabbb3215e` (the full ARN is in the handover folder, not in this repo). Test type BUILTIN_FUZZ (Android Monkey), 600 events, throttle 50 ms, seed 1358149848, job timeout 10 min.
+
+| Check | Result |
+| :- | :- |
+| Run result | COMPLETED, PASSED, 0.55 device minutes |
+| App process | started at 08:25:37, MainActivity displayed in 412 ms, no process death |
+| Monkey | 600 of 600 events injected, "Monkey finished", no CRASH or NOT RESPONDING line |
+| Logcat | no `Process: com.anchorlimit.app`, no `NoSuchMethodException`, no `WorkDatabase_Impl` error. Three `FATAL EXCEPTION` lines are `SecurityException: Package android does not belong to 2000` in Device Farm's own helper processes (uid 2000, the adb shell), not the app |
+| Screenshots | Home screen renders with live CoinGecko reference prices and Jupiter spreads (for example SPYx reference $698.30, +0.82% spread). The order screen renders with the anchor slider, the computed trigger ("CoinGecko Reference ($341.09) - 1.3% -> Fixed Trigger: $336.66") and the "Before you sign" box |
+
+The first screenshot showed several rows still on "Quoting...". The Device Farm phone has no network path to some hosts at times, and the proxy's cache warmer had a flaw: it read the still-valid cache entry instead of refreshing it, so entries went cold between cycles. Fixed in the proxy (warm requests now bypass the cache read; server-side only). Measured on the public URL after the fix: 8 samples over 49 s, 12 quotes each, 0 cold rows and 0 non-200, each sample taking 0.05 to 0.30 s. Proxy tests: 8 of 8 pass.
+
+**Not covered by this run.** Monkey input does not connect a wallet or sign, and the device had no funds. Wallet connect and signing with Phantom and Solflare, a real order, Re-Anchor, cancel, notifications and the background task are still untested on a device. The user's own phone test (docs/TEST_PLAN_PHONE.md) covers them.

@@ -77,7 +77,8 @@ export const isTriggerAllowed = (method, path) => TRIGGER_ROUTES.some(([m, r]) =
 async function cached(ctx, key, ttl, fetcher) {
   const cache = caches.default;
   const ck = new Request(`https://cache.anchorlimit.internal/${key}`);
-  const hit = await cache.match(ck);
+  // ctx.bypassCache is set only by the server's own cache warmer (never from a request), so warm fetches always refresh the entry.
+  const hit = ctx.bypassCache ? undefined : await cache.match(ck);
   if (hit) return hit;
   const res = await fetcher();
   if (res.status === 200 && !res.headers.get('x-stale')) {

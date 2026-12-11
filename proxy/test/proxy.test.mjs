@@ -125,3 +125,26 @@ test('quotes are paced one start per gap, and a flagged stale quote is served wh
     globalThis.fetch = realFetch;
   }
 });
+
+test('warmer refreshes a still-valid cache entry (bypassCache), while normal requests are served from cache', async () => {
+  const realFetch = globalThis.fetch;
+  const store = new Map();
+  globalThis.caches = { default: { match: async (r) => store.get(r.url)?.clone(), put: async (r, v) => { store.set(r.url, v); } } };
+  resetUpstreamBudget();
+  let upstream = 0;
+  globalThis.fetch = async () => { upstream++; return new Response(JSON.stringify({ outAmount: '7000000', priceImpactPct: '0' }), { status: 200 }); };
+  const path = `/v1/quote?mint=${MINT}&usd=21`;
+  const req = (ip) => new Request(`http://x${path}`, { headers: { 'cf-connecting-ip': ip } });
+  const waits = [];
+  try {
+    await worker.fetch(req('1.1.1.1'), ENV, { waitUntil: (p) => waits.push(p) });
+    await Promise.all(waits);
+    assert.equal(upstream, 1);
+    await worker.fetch(req('1.1.1.2'), ENV, { waitUntil: (p) => waits.push(p) });
+    assert.equal(upstream, 1, 'normal request is a cache hit');
+    await worker.fetch(req('warmer'), ENV, { waitUntil: (p) => waits.push(p), bypassCache: true });
+    assert.equal(upstream, 2, 'warmer request goes upstream even though the entry is valid');
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});

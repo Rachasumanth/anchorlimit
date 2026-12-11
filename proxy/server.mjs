@@ -76,7 +76,7 @@ if (WARM_USD > 0) {
   const warm = async () => {
     for (const a of assets) {
       try {
-        const r = await worker.fetch(new Request(`http://localhost/v1/quote?mint=${a.mint}&usd=${WARM_USD}`, { headers: { 'cf-connecting-ip': 'warmer' } }), env, { waitUntil: (p) => p.catch?.(() => {}) });
+        const r = await worker.fetch(new Request(`http://localhost/v1/quote?mint=${a.mint}&usd=${WARM_USD}`, { headers: { 'cf-connecting-ip': 'warmer' } }), env, { waitUntil: (p) => p.catch?.(() => {}), bypassCache: true });
         await r.arrayBuffer();
       } catch {}
     }
