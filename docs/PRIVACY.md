@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-11
 
-AnchorLimit (package `com.anchorlimit.app`) is an Android app that compares Solana token prices with a CoinGecko reference price and helps you place limit orders. This page describes what data the app handles.
+AnchorLimit (package `com.anchorlimit.app`) is an Android app that compares Solana token prices with a CoinGecko reference price and helps you place limit orders. This page describes what data the app handles. It is also published at https://anchorlimit.100-49-174-38.sslip.io/privacy.html.
 
 **Short version:** no accounts, no analytics, no ads, no tracking SDKs. The app keeps its settings on your phone and sends only what it needs to price data and Jupiter orders through the project's proxy server.
 
@@ -23,7 +23,7 @@ All network requests go to the AnchorLimit proxy (a small server operated by the
 
 - **Wallet address.** Sent to the proxy for balance lookups, order lists and the Seeker ownership check, and forwarded to Jupiter (order APIs) and Solana RPC.
 - **Jupiter sign-in and order calls.** Authentication, order creation, edit, cancel and history requests are forwarded to Jupiter. Order deposits are signed by your wallet and submitted to Solana.
-- **Asset prices.** The proxy requests prices from CoinGecko and Jupiter. These requests carry no personal data about you.
+- **Asset prices.** The proxy requests prices from CoinGecko and Jupiter. These requests carry no personal data about you. The list of tokens the app shows is fixed in the app, so you do not enter token addresses.
 
 The proxy keeps no database of requests. It holds short-lived price caches and rate-limit counters in memory. The web host in front of the proxy may log IP addresses and request paths for abuse prevention and operations, under that host's own retention rules.
 
@@ -38,11 +38,11 @@ AnchorLimit does not sell or share data for advertising.
 
 ## Notifications
 
-Alerts are local notifications generated on your phone. The app asks for notification permission. It does not use Firebase Cloud Messaging or any push service.
+Alerts are local notifications generated on your phone. The app asks for notification permission. It does not use Firebase Cloud Messaging or any push service. Tapping a notification follows a link that can open only the app's own screens (an asset's order screen, prefilled, or the Orders screen). It never places an order on its own.
 
 ## Deleting your data
 
-- In the app, choose **Disconnect wallet**. This removes the stored wallet address and authorization token and the Jupiter refresh token.
+- In the app, choose **Disconnect wallet**. This clears the wallet data stored on your phone (wallet address and Mobile Wallet Adapter authorization token) and the stored Jupiter token (the refresh token in the Android Keystore).
 - Or clear the app's data (Android Settings > Apps > AnchorLimit > Storage > Clear data) or uninstall the app. This removes everything stored on your phone.
 - Server-side, the proxy does not keep per-user data to delete. Orders and transactions live on Jupiter and on-chain, and you manage them with Jupiter or through the Orders screen (cancel returns your USDC).
 
@@ -57,3 +57,5 @@ Updates to this policy are published in this file, with the date above.
 ## Contact
 
 <PUBLISHER_EMAIL>
+
+You can also open an issue at https://github.com/Rachasumanth/anchorlimit/issues.

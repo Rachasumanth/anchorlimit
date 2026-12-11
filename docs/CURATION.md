@@ -167,3 +167,115 @@ COINx, QQQx, MSTRx, GOOGLx, HOODx, JUP, BONK, WIF, PYTH, JTO, RENDER showed -0.1
   a private env file named by `ANCHORLIMIT_ENV_FILE` or the `COINGECKO_API_KEY` / `JUPITER_API_KEY` environment variables.
   Key values are never printed. A full fresh run will likely hit the 250-call Jupiter cap and stop part-way, because
   screening costs about 100 calls and each shortlisted token costs about 7.
+
+## Round 3 (Dec 11): steadier tokens
+
+**Result: no token qualified.** The selected list for this round is empty. Machine-readable detail:
+`scripts/curation-r3-result.json` (`selected` is `[]`; every candidate and the reason it failed is in `rejected`).
+Script: `scripts/curate-r3.mjs`. Measured on 2026-12-11 (UTC, machine clock) between 10:08 and 10:15.
+
+Why a third pass: a review found that three Round 2 tokens (AU79, OpiumBird, XMAS) were triple-digit-percent daily
+movers whose premium was mostly CoinGecko reference lag, and that XMAS's top pool is XMAS/AMZNx. The goal was 0 to 3
+steadier tokens with a premium that repeats. Zero is the honest answer from the data below. CBUCKS and YZY were not
+re-measured in this round.
+
+### Method
+
+All rules had to hold at once. Thresholds are in the `rules` object of the JSON.
+
+1. **Steady.** 24h change within +/-15% (checked against the top pool, the CoinGecko reference and the hourly candles).
+   Hourly candles for the last 7 days from CoinGecko on-chain OHLCV, for the token's own side of the top pool
+   (`token=base|quote`, same as `handleMarket` in the proxy). Max/min close at most 1.6, at least 144 of 168 candles,
+   and no hourly close more than 8% from the 24-hour rolling median. The rolling median is the median of the trailing 24
+   hourly closes including the current one (at least 12 available). This definition is strict: a genuine 10% drift over a
+   few hours is flagged the same way as a bad print.
+2. **Pool.** Top pool by reserve (from `tokens/<mint>/pools`) with liquidity of at least $150k (and at most $3M, above
+   which the premium is about zero), 24h volume of at least $50k, and the other side SOL, USDC or USDT.
+3. **Age.** Pool at least 30 days old; at least 60 days for mints ending in `pump` (the pool date can be later than the
+   token's own creation date, so this errs on the side of excluding).
+4. **Authorities.** Mint and freeze authority null, no Token-2022 transfer fee, transfer hook, non-transferable,
+   permanent delegate or pausable extension. Read with `getMultipleAccounts` (jsonParsed, batched) on the public RPC
+   instead of one `getAccountInfo` per mint.
+5. **Reference.** CoinGecko `simple/token_price/solana` returns a USD price for that exact mint, updated within 15
+   minutes, within 1% of the top pool's price.
+6. to 8. Jupiter quotes at $25/$50/$100/$250; premium at $50 of at least 0.8% in each of three samples at least 60 s
+   apart (reference re-fetched before each), samples within 0.6 percentage points; Trigger V2 `deposit/craft` accepts an
+   11 USDC deposit (throwaway in-memory key, nothing funded, no order created).
+
+Order of work, cheapest first. Jupiter was only to be called for tokens that passed every CoinGecko-side and RPC rule.
+
+| Stage | Tokens left |
+|---|---|
+| Discovered: megafilter pages (liquidity $150k-$3M, volume at least $50k, pool at least 30 days old, 24h change within 25% and again within 12%), trending pools, Jupiter `toporganicscore` and `toptraded` lists, CoinGecko `solana-ecosystem` category (two pages of 250 coins, 473 passing volume and 24h change, mapped to mints with `coins/list`), plus KLED, SID, LC, OPCAT, DJT from Round 2 | 523 distinct mints |
+| Free filters on discovery data (pool pair, liquidity, volume, age, 24h change) and removal of app assets and the five Round 2 tokens | 461 went to the reference check over three discovery waves |
+| CoinGecko reference exists for the exact mint, fresh, 24h change within 15%, within 1% of the pool | 442 had a CoinGecko reference; 3 failed the 1% pool test, 19 had no reference |
+| Mint account clean (rule 4) | 95 |
+| Top pool verified by reserve (rules 2, 3, 5) | 67 examined, 30 went on to candles |
+| 7-day candles (rule 1) | **0** |
+| Jupiter $50 quote | 0 qualified; 6 informational quotes only (below) |
+
+The 342 tokens rejected for rule 4 are mostly wrapped assets, bridged tokens, stablecoins and tokenized stocks. These
+all have an active mint authority, and most have an active freeze authority as well. 27 candidates that passed the free
+filters were never examined because the CoinGecko call limit (about 150) was reached; they are listed in `rejected` with
+that reason. They were category coins with no known Solana pool. They were ordered with volume under $800k first and
+steadiest 24h change first, so the unexamined ones are mostly the high-volume coins.
+
+### Why the near misses failed
+
+Every token that reached the candle stage failed rule 1 on candles: most on the rolling-median rule, six on the
+7-day ratio (Buttcoin's is 1.61, just over the limit, but it also has 27 outlier hours). The tokens closest to passing
+had few outlier hours and a small ratio. For these I took **one** informational $50 quote each (CoinGecko reference
+fetched just before it). They are not selected, and one sample does not show a repeatable premium.
+
+| Symbol | Top pool | Liquidity | 24h volume | 7-day max/min | Outlier hours (worst) | 24h change | Reference vs pool | $50 premium (one sample) | Quoted at (UTC) |
+|---|---|---|---|---|---|---|---|---|---|
+| CATE | CATE/SOL, PumpSwap | $1,207,156 | $436,544 | 1.38 | 2 (9.2%) | -6.2% | -0.54% | 0.32% | 10:14:08 |
+| KMNO | KMNO/USDC, Orca | $1,132,209 | $1,496,787 | 1.18 | 3 (9.5%) | -4.8% | 0.17% | 0.20% | 10:14:12 |
+| CARDS | CARDS/USDC, Raydium CLMM | $2,670,329 | $227,284 | 1.20 | 4 (10.3%) | -3.6% | -0.48% | 0.50% | 10:14:15 |
+| TROLL | TROLL/SOL, PumpSwap | $1,592,818 | $216,950 | 1.23 | 4 (10.5%) | -6.9% | -0.11% | 0.69% | 10:14:19 |
+| RIV | RIV/SOL, Meteora DAMM V2 | $213,125 | $362,050 | 1.18 | 8 (12.0%) | -1.9% | -0.30% | 0.81% | 10:14:23 |
+| CLOUD | CLOUD/USDC, Meteora | $403,395 | $120,639 | 1.23 | 8 (12.6%) | -5.0% | -0.01% | 0.32% | 10:14:26 |
+
+Five of the six show a premium below the 0.8% floor even at a single sample, so loosening the 8% rule would not have
+produced a qualifying token for them. RIV (0.81%) is the only one at the floor. It is a $213k pool with eight outlier
+hours, and I did not take three samples.
+
+The other rejection reasons, with counts, are in `funnel.rejectedByRule` of the JSON and one reason per mint in
+`rejected`. The five Round 2 seeds: KLED (24h volume $41k, under $50k), SID (24h change -33%), LC (24h change -52%),
+OPCAT (top pool is OPCAT/WBTC), DJT (mint and freeze authority active, Token-2022 permanent delegate and pausable).
+
+### What is not verified
+
+- **The sampling code path was not exercised live.** Nothing reached the three-sample stage, so the three spaced $50
+  samples, the $25/$100/$250 quotes and the Trigger V2 `deposit/craft` check in `scripts/curate-r3.mjs` have not run
+  against the live APIs in this round. The Trigger V2 check is the same sequence as `scripts/curate.mjs` (which
+  Round 2 ran on 17 tokens), but it is re-implemented here and untested.
+- **The outlier rule is my reading** of "no hourly close more than 8% from the 24-hour rolling median" (trailing window
+  including the current candle). A centered window would flag fewer hours. The near-miss premiums above suggest it would
+  not change the result, but I did not recompute candles under that definition.
+- **Top pool is the highest `reserve_in_usd` on page 1 of `tokens/<mint>/pools`.** CoinGecko's reserve figure can be off
+  for concentrated-liquidity pools (see the YZY note above).
+- The 27 candidates described above were not examined.
+- Token age is the top pool's creation date, not the token's.
+
+### Caveats
+
+- Premiums move. The near-miss quotes are single samples taken within 20 seconds of each other.
+- The premium is mostly route fees plus pool/reference differences, not slippage. A limit order pays the same route fees
+  when it fills, so a larger premium does not mean a better entry.
+- Thin tokens can be hard to sell at a reasonable price.
+- The six near misses quoted 0.2% to 0.8% over the reference, the same range as the liquid assets already in the app.
+  Few tokens are both steady and clean (no mint or freeze authority), and those I measured do not carry a larger premium.
+- Not investment advice.
+
+### Call counts (hard caps: Jupiter 110, CoinGecko 150)
+
+| Service | Calls | Detail |
+|---|---|---|
+| Jupiter | 8 | 2 token lists, 6 near-miss $50 quotes; 0 responses with HTTP 429; no Trigger V2 calls |
+| CoinGecko | 140 | 17 reference batches, 6 single references, 68 token-pools, 30 OHLCV, 6 megafilter, 8 megafilter (steady), 2 trending, 2 category, 1 coin list |
+| Solana RPC | 6 | `getMultipleAccounts` (jsonParsed) |
+
+Re-run: `node scripts/curate-r3.mjs [--fresh] [--phase=screen|quote|report]`. The key file is taken from the
+`ANCHORLIMIT_ENV_FILE` environment variable. Cached state is in `/tmp/anchorlimit-curate-r3-cache.json`. Key values are
+never printed or written.

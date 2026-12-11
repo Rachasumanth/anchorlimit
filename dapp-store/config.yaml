@@ -6,10 +6,11 @@
 # new versions; the CLI (@solana-mobile/dapp-store-cli 1.0.1) does not read a config.yaml. This file keeps the
 # legacy publisher/app/release/catalog layout so every value lives in one reviewed place and can be copied
 # into the portal form. Tokens in <ANGLE_BRACKETS> are unknown until the publisher account exists; see README.md.
+# Checked against the official docs on 2026-12-11: terms of service and privacy policy each need a public HTTPS page.
 
 publisher:
   name: <PUBLISHER_NAME>
-  website: <PUBLISHER_WEBSITE>
+  website: https://anchorlimit.100-49-174-38.sslip.io   # public page about the app, as the portal requires
   email: <PUBLISHER_EMAIL>
   address: <PUBLISHER_WALLET_ADDRESS>   # publisher wallet; required for all future updates, back it up
 
@@ -18,11 +19,11 @@ app:
   android_package: com.anchorlimit.app  # case-sensitive, cannot change later
   address: <APP_NFT_MINT_ADDRESS>       # filled after the portal mints the App NFT
   urls:
-    website: <PUBLISHER_WEBSITE>
+    website: https://anchorlimit.100-49-174-38.sslip.io
     support_email: <PUBLISHER_EMAIL>
-    privacy_policy_url: https://github.com/Rachasumanth/anchorlimit/blob/master/docs/PRIVACY.md
+    privacy_policy_url: https://anchorlimit.100-49-174-38.sslip.io/privacy.html
     license_url: https://github.com/Rachasumanth/anchorlimit/blob/master/app/LICENSE
-    terms_of_use_url: <TERMS_OF_USE_URL>   # portal requires its own public HTTPS page
+    terms_of_use_url: https://anchorlimit.100-49-174-38.sslip.io/terms.html   # portal requires its own public HTTPS page
   media:
     - purpose: icon
       width: 512
@@ -33,8 +34,8 @@ release:
   address: <RELEASE_NFT_MINT_ADDRESS>   # filled after the portal publishes the release onchain
   android_details:
     android_package: com.anchorlimit.app
-    version: 1.1.0
-    version_code: 3
+    version: 1.1.1
+    version_code: 4
     min_sdk: 24
     target_sdk: 36
     locales: [en-US]
@@ -56,32 +57,51 @@ release:
       name: AnchorLimit
       short_description: Anchor your buy to fair value   # max 50 characters
       long_description: |
-        Instant swaps on thin Solana markets hide a spread. AnchorLimit shows it, then lets you
-        set a limit order below fair value and sign it with your wallet.
+        See what an instant buy of a Solana token costs above its fair price, then anchor a limit
+        order below it and sign it with your wallet.
 
-        - See the spread: for 12 curated assets (eight tokenized stocks and ETFs, four long-tail
-          tokens) compare the price you would pay on Jupiter for your trade size with the
-          CoinGecko global reference price. No wallet needed.
+        - Instant-buy premium: for tokenized stocks from xStocks and a short curated list of
+          long-tail Solana tokens, compare the price you would pay on Jupiter for your trade size
+          with the CoinGecko reference price. No wallet needed.
+        - Market context: see the CoinGecko top pool and a 7-day hourly chart with your trigger
+          price drawn as a line.
         - Anchor a limit order: drag a one-thumb slider (with haptic ticks) to choose how far
           below the reference price your buy trigger sits, then pick size, expiry and slippage.
-        - Sign with your wallet: connects through Mobile Wallet Adapter and places the order on
-          Jupiter Trigger V2. Re-anchor or cancel open orders from the Orders screen.
-        - Local alerts: get notified when a spread crosses your threshold or an order fills.
+          Orders go to Jupiter Trigger V2 and are signed with your Mobile Wallet Adapter wallet.
+          Re-anchor or cancel open orders from the Orders screen.
+        - Free wallet verification: connect a wallet and sign one message to see "Wallet
+          verified". It needs no funds.
+        - Local alerts: get notified when a premium crosses your threshold or an order fills.
+          Tapping an alert opens the order screen prefilled.
 
-        No account, no ads, no analytics. Reference prices powered by CoinGecko. The reference
-        is not an exchange quote, and the fill price is not guaranteed.
+        No account, no ads, no analytics. Orders use Jupiter's vault, are mainnet only and need
+        at least $11 USDC. The reference is not an exchange quote, and the fill price is not
+        guaranteed. Not investment advice. Thin tokens can be hard to sell.
+
+        Price data by CoinGecko.
       new_in_version: |
-        Release hardening: smaller permission set, no developer client, privacy policy.
+        Version 1.1.1: free wallet verification, CoinGecko top pool and 7-day chart with your
+        trigger line, local alerts that open a prefilled order, release hardening.
       testing_instructions: |
-        Install the APK on a device with an MWA 2.0 wallet (Phantom, Solflare or the Seeker wallet).
-        The spread list loads without a wallet. To place an order the wallet needs USDC (minimum
-        order $11) and a little SOL. Steps: docs/TEST_PLAN_PHONE.md in the repository.
+        1. Install the APK (Android, arm64) and open AnchorLimit.
+        2. Browse the live instant-buy premiums. This needs no wallet. Tap an asset to see the
+           CoinGecko top pool and the 7-day chart with the trigger line.
+        3. Tap Connect wallet (Phantom, Solflare or the Solana Mobile Fake Wallet), approve the
+           connection and sign the free verification message. The card shows "Wallet verified".
+           No funds are needed.
+        4. Open Alerts, tap Watch on an asset (allow notifications), then tap "Send test alert and
+           check now". Tap the notification: the app opens that asset's order screen prefilled.
+           Nothing is placed automatically.
+        5. Placing a real order is optional. It needs at least $11 USDC and about 0.01 SOL in the
+           wallet on Solana mainnet, because Jupiter limit orders exist only on mainnet.
+        More detail: docs/TEST_PLAN_PHONE.md in the repository.
   media:
     - purpose: banner
       width: 1200
       height: 600
       uri: assets/banner-1200x600.png
-    # 4 to 8 real phone screenshots, all the same size as the first (portrait 9:16, at least 1080 px wide).
+    # 4 to 8 screenshots or videos; JPG, PNG, GIF or WebP, up to 3 MB each. First one portrait (9:16) or landscape
+    # (16:9), all others the same size as the first; at least 1080 px recommended. Use real phone captures.
     # Files are added from the Device Farm run; see assets/screenshots/README.md.
     - purpose: screenshot
       uri: assets/screenshots/01-spreads.png
