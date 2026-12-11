@@ -2,7 +2,9 @@
 
 See what an instant buy of a Solana token costs above its fair price, then anchor a limit order below it and sign it with your wallet.
 
-Native Android app (Expo / React Native) for the Superteam Earn track "Long Tail: Seeker Mobile Apps with CoinGecko Data". Version 1.1.1, package `com.anchorlimit.app`.
+Native Android app (Expo / React Native) for the Superteam Earn track "Long Tail: Seeker Mobile Apps with CoinGecko Data". Version 1.1.2, package `com.anchorlimit.app`.
+
+**Demo video:** https://youtu.be/8ZhWz8K5LLg · **APK:** https://github.com/Rachasumanth/anchorlimit/releases/latest
 
 Price data by CoinGecko.
 

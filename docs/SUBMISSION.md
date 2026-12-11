@@ -3,16 +3,6 @@
 Listing: "Long Tail: Seeker Mobile Apps with Coingecko Data". Deadline 2026-12-15 23:59 UTC.
 Copy each answer into the matching form field.
 
-## Placeholders you must fill before submitting
-
-Search this file for these literal strings and replace them:
-
-| Placeholder | Where it appears | What to put |
-| :- | :- | :- |
-| `<DEMO_VIDEO_URL>` | "Demo video" section and the links list at the end | YouTube (unlisted is fine), Loom or X link that opens without an account |
-| `<X_HANDLE>` | "Team members' X handles" section | Your X handle(s), for example `@yourname` |
-
-Nothing else in this file needs your input. Before submitting, also check that the repository is public and that the APK link below downloads in a private browser window without logging in.
 
 ## Public GitHub repository
 
@@ -24,9 +14,9 @@ https://github.com/Rachasumanth/anchorlimit/releases/latest (asset `anchorlimit.
 
 ## Demo video (up to 3 minutes)
 
-<DEMO_VIDEO_URL>
+https://youtu.be/8ZhWz8K5LLg
 
-The shot list is in [TEST_PLAN_PHONE.md](TEST_PLAN_PHONE.md#demo-video-shot-list-under-3-minutes-no-funds-needed). It is written for an empty wallet and shows the wallet flow: the connect request, the message signature in the wallet app, and "Wallet verified". The link must open for anyone without an account (YouTube unlisted, Loom, or X).
+Recorded on a real Google Pixel 8a (AWS Device Farm) running the release APK with Solana Mobile's Mock MWA Wallet: the connect request, the message signature in the wallet app, "Wallet verified" by Jupiter, then the order screen with live CoinGecko data. Details: [VERIFICATION.md](VERIFICATION.md).
 
 ## Project name and one-line pitch
 
@@ -69,7 +59,7 @@ Custody note for judges: the deposit goes to a Jupiter-managed (Privy) vault unt
 
 ## Team members' X handles
 
-<X_HANDLE>
+@Sumanth_bro (https://x.com/Sumanth_bro)
 
 ## Any feedback on building with CoinGecko API? (optional)
 
@@ -90,7 +80,7 @@ What was missing or hard:
 
 - Repository: https://github.com/Rachasumanth/anchorlimit
 - APK: https://github.com/Rachasumanth/anchorlimit/releases/latest
-- Demo video: <DEMO_VIDEO_URL>
+- Demo video: https://youtu.be/8ZhWz8K5LLg
 - Verification log: https://github.com/Rachasumanth/anchorlimit/blob/master/docs/VERIFICATION.md
 - Asset curation: https://github.com/Rachasumanth/anchorlimit/blob/master/docs/CURATION.md
 - Public proxy health check: https://anchorlimit-api.100-49-174-38.sslip.io/v1/health
