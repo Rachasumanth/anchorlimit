@@ -40,7 +40,7 @@ The shot list is in [TEST_PLAN_PHONE.md](TEST_PLAN_PHONE.md#demo-video-shot-list
 
 CoinGecko is the fair-value reference the whole product is built on, and the source of the market context on the order screen. Without it there is no premium to show, no price to anchor to and no chart. All calls use the Pro API (Analyst plan) through a proxy we run, so no key is in the APK or the repo.
 
-- **`GET /simple/token_price/solana`** (`vs_currencies=usd`, `precision=full`, 24-hour change, last-updated time). One batched call covers all 14 supported mint addresses: 9 tokenized stocks and ETFs (TSLAx, NVDAx, SPYx, AAPLx, CRCLx, COINx, QQQx, GOOGLx, AVGOx) and 5 thin Solana tokens (CBUCKS, OpiumBird, XMAS, AU79, YZY). `precision=full` is needed because thin tokens are priced below a cent.
+- **`GET /simple/token_price/solana`** (`vs_currencies=usd`, `precision=full`, 24-hour change, last-updated time). One batched call covers all 11 supported mint addresses: 9 tokenized stocks and ETFs (TSLAx, NVDAx, SPYx, AAPLx, CRCLx, COINx, QQQx, GOOGLx, AVGOx) and 2 long-tail Solana tokens (CBUCKS, YZY). `precision=full` is needed because thin tokens are priced below a cent.
 - **`GET /onchain/networks/solana/tokens/{mint}/pools`** gives each asset's top pool by liquidity (name, DEX, liquidity, 24-hour volume), shown on the order screen.
 - **`GET /onchain/networks/solana/pools/{pool}/ohlcv/hour`** gives seven days of hourly candles. The order screen draws them as a chart with the user's trigger as a line, and says on how many of the last 7 days the price traded at or below that trigger.
 - **What the data drives:**
@@ -82,7 +82,7 @@ What worked:
 What was missing or hard:
 
 - **Tokenized stocks have no underlying reference.** The Solana-token price is aggregated across venues. The `/rwas` endpoints we looked at do not return the underlying exchange price of the share either. We therefore cannot say "this token trades X% off NYSE spot" and label the number as CoinGecko's price for the token. A field with the underlying price and whether its market is open would allow a true premium or discount.
-- **Reference and pool prices disagree on volatile tokens.** On fast-moving thin tokens (for example AU79 and OpiumBird) CoinGecko's reference lagged the top pool by roughly 1 to 3% in our measurements, which looks like a premium when buying. The simple-price response gives `last_updated_at` but no per-source breakdown, so we could not tell a real cost from a stale reference. A price age or a pool-based price field would help.
+- **Reference and pool prices disagree on volatile tokens.** On fast-moving thin tokens (for example AU79 and OpiumBird, which we measured and then removed from the app) CoinGecko's reference lagged the top pool by roughly 1 to 3% in our measurements, which looks like a premium when buying. The simple-price response gives `last_updated_at` but no per-source breakdown, so we could not tell a real cost from a stale reference. A price age or a pool-based price field would help.
 - **Pool listing order is not liquidity order.** `/tokens/{mint}/pools` did not return the deepest pool first for some tokens, so we sort by `reserve_in_usd` ourselves. Documenting the ordering or offering a sort parameter would save a call.
 - **Candles come newest first, and the price side depends on the pool.** For pools where our token is the quote token you must pass `token=quote` (or the mint) or you get the other token's price. This is documented but easy to miss.
 

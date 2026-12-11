@@ -86,7 +86,7 @@ release:
         1. Install the APK (Android, arm64) and open AnchorLimit.
         2. Browse the live instant-buy premiums. This needs no wallet. Tap an asset to see the
            CoinGecko top pool and the 7-day chart with the trigger line.
-        3. Tap Connect wallet (Phantom, Solflare or the Solana Mobile Fake Wallet), approve the
+        3. Tap Connect wallet (Phantom, Solflare or Solana Mobile's Mock MWA Wallet), approve the
            connection and sign the free verification message. The card shows "Wallet verified".
            No funds are needed.
         4. Open Alerts, tap Watch on an asset (allow notifications), then tap "Send test alert and

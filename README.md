@@ -2,7 +2,7 @@
 
 See what an instant buy of a Solana token costs above its fair price, then anchor a limit order below it and sign it with your wallet.
 
-Native Android app (Expo / React Native) for the Superteam Earn track "Long Tail: Seeker Mobile Apps with CoinGecko Data". Version 1.1.0, package `com.anchorlimit.app`.
+Native Android app (Expo / React Native) for the Superteam Earn track "Long Tail: Seeker Mobile Apps with CoinGecko Data". Version 1.1.1, package `com.anchorlimit.app`.
 
 Price data by CoinGecko.
 
@@ -11,8 +11,8 @@ Price data by CoinGecko.
 You do not need any funds for this. Nothing here sends a transaction or moves money.
 
 1. **Install.** Download `anchorlimit.apk` from the [latest release](https://github.com/Rachasumanth/anchorlimit/releases/latest), open it, and allow "Install unknown apps" when Android asks.
-2. **Look at live data (no wallet).** The home screen lists 14 assets with the live premium an instant Jupiter buy pays over CoinGecko's reference price. Tap one (try `CBUCKS` or `OpiumBird`): you see the CoinGecko top pool with its liquidity, a 7-day hourly chart, and a line for your trigger price that moves as you drag the slider (you feel a haptic tick per step). A sentence says on how many of the last 7 days the price traded at or below that trigger.
-3. **Connect and sign.** Tap **Connect wallet** (Phantom, Solflare or the Fake Wallet). Approve the connection, then approve one **message signature**. The card turns to **Wallet verified ✓**: that is a real Mobile Wallet Adapter connect plus a real signature, checked by Jupiter. It needs no USDC and no SOL.
+2. **Look at live data (no wallet).** The home screen lists 11 assets with the live premium an instant Jupiter buy pays over CoinGecko's reference price. Tap one (try `CBUCKS`, the thin token, or any stock): you see the CoinGecko top pool with its liquidity, a 7-day hourly chart, and a line for your trigger price that moves as you drag the slider (you feel a haptic tick per step). A sentence says on how many of the last 7 days the price traded at or below that trigger.
+3. **Connect and sign.** Tap **Connect wallet** (Phantom, Solflare or Solana Mobile's Mock MWA Wallet, also called the Fake Wallet). Approve the connection and one **message signature**: both happen in a single trip to the wallet app. The card turns to **Wallet verified ✓**: that is a real Mobile Wallet Adapter connect plus a real signature, checked by Jupiter. It needs no USDC and no SOL.
 4. **Get an alert and tap it.** Open **Alerts**, tap **Watch** on an asset (allow notifications), then **Send test alert and check now**. Tap the notification: the app opens that asset's order screen with the order prefilled (it never places anything on its own).
 5. **See the honest end of the path.** On the order screen, a wallet without funds shows exactly what a real order needs (at least $11 USDC and about 0.01 SOL on Solana mainnet) and that nothing was signed. A real order is the only step that needs money, because Jupiter's limit orders exist only on mainnet.
 6. **Check the device.** Alerts → **Run self-test** reports crypto, proxy, CoinGecko data, secure storage, notification permission and what the connected wallet says it can do.
@@ -26,7 +26,7 @@ You do not need any funds for this. Nothing here sends a transaction or moves mo
 
 ## What it does
 
-1. **Shows the premium.** For 14 curated assets, the home screen compares the price you would pay on Jupiter for your trade size (the executable buy price) with CoinGecko's reference price. It works without a wallet.
+1. **Shows the premium.** For 11 curated assets, the home screen compares the price you would pay on Jupiter for your trade size (the executable buy price) with CoinGecko's reference price. It works without a wallet.
 2. **Shows the market behind it.** The order screen loads the asset's top pool from CoinGecko's on-chain data: liquidity, 24h volume and seven days of hourly candles, with your trigger drawn on the chart.
 3. **Anchors a limit order.** A one-thumb slider (with haptic ticks) sets how far below the CoinGecko reference your buy trigger sits. You also pick the order size, expiry and slippage.
 4. **Signs with your wallet.** The app connects through Mobile Wallet Adapter, proves wallet ownership to Jupiter Trigger V2 with one message signature, and asks the wallet to sign the USDC deposit that funds a real order.
@@ -35,7 +35,7 @@ You do not need any funds for this. Nothing here sends a transaction or moves mo
 
 ### Assets
 
-Nine tokenized stocks and ETFs from xStocks (TSLAx, NVDAx, SPYx, AAPLx, CRCLx, COINx, QQQx, GOOGLx, AVGOx) and five thin Solana tokens (CBUCKS, OpiumBird, XMAS, AU79, YZY). The thin tokens were picked from about 250 screened candidates: 17 were measured in depth (three samples at $50 plus $25, $100 and $250) and these five met the bar of a stable, meaningful premium over the reference with Jupiter Trigger V2 accepting a deposit. The method, numbers, rejects and caveats are in [docs/CURATION.md](docs/CURATION.md). They are volatile, can be hard to sell, and nothing here is investment advice.
+Nine tokenized stocks and ETFs from xStocks (TSLAx, NVDAx, SPYx, AAPLx, CRCLx, COINx, QQQx, GOOGLx, AVGOx) and two long-tail Solana tokens (CBUCKS, tagged "Thin market", and YZY). The long-tail picks come from a measured screen (method, numbers and rejects in [docs/CURATION.md](docs/CURATION.md)). Three volatile tokens from the first screen (AU79, OpiumBird, XMAS) were removed because their premium was mostly CoinGecko's reference lagging fast-moving pools, and a second screen of 523 candidates for steadier replacements found none that qualified, so the list stays short rather than padded. Thin tokens can be hard to sell, and nothing here is investment advice.
 
 ### How the numbers are labelled
 
@@ -46,11 +46,11 @@ Nine tokenized stocks and ETFs from xStocks (TSLAx, NVDAx, SPYx, AAPLx, CRCLx, C
 
 ## Screenshots
 
-| Premiums | Order | Alerts |
+| Premiums (live) | Order: pool, chart, trigger line | Order: anchor slider |
 |---|---|---|
-| ![Home: live premiums](docs/screenshots/home.png) | ![Order: chart and anchor slider](docs/screenshots/order.png) | ![Alerts](docs/screenshots/alerts.png) |
+| ![Home: live premiums](docs/screenshots/home.png) | ![Order: CoinGecko pool and 7-day chart](docs/screenshots/order.png) | ![Order: slider and savings](docs/screenshots/order-slider.png) |
 
-These are captures of the app's web build at phone width (412 px) against the live proxy, so the prices and charts are real. Wallet and notification screens cannot be captured that way and are not shown. Captures from the APK on a phone will replace these.
+These are **device captures**: screenshots of the v1.1.1 APK running on a physical Google Pixel 8a (Android 17) on AWS Device Farm, with live data from the public proxy, cropped to the app area. Device Farm drives the app with random taps, so the wallet sheets of Phantom and Solflare and the notification are not in the set; the wallet flow is described in [docs/TEST_PLAN_PHONE.md](docs/TEST_PLAN_PHONE.md) and its results in [docs/VERIFICATION.md](docs/VERIFICATION.md). The chart in the middle image shows "2 outlier candles removed": the app drops hourly prints that sit far from the surrounding market before drawing the line and counting the days.
 
 ## Install (Android)
 
@@ -96,7 +96,7 @@ To point the app at your own proxy: `EXPO_PUBLIC_PROXY_URL=https://proxy.example
 Checks that do not need a build:
 
 ```bash
-cd app && npm test && npx tsc --noEmit        # 98 app unit tests
+cd app && npm test && npx tsc --noEmit        # 116 app unit tests
 cd proxy && npm install && npm test            # 34 proxy unit tests
 ```
 
@@ -190,7 +190,7 @@ The app has no Seeker-only requirement and behaves the same on any Android phone
 
 What has been run, and what has not, is kept in [docs/VERIFICATION.md](docs/VERIFICATION.md). In short:
 
-- **Automated:** 98 app unit tests, 34 proxy unit tests, route checks against the public proxy, type checks, secret scans of the repo, history and APK.
+- **Automated:** 116 app unit tests, 34 proxy unit tests, route checks against the public proxy, type checks, secret scans of the repo, history and APK.
 - **On a physical phone (AWS Device Farm, Pixel 8a, Android 17):** a random-input run confirms the app launches and the screens render with live data. That run cannot connect a wallet.
 - **Jupiter Trigger V2 with a throwaway key and no funds:** sign-in, vault lookup and deposit crafting work for every listed asset.
 - **Not yet verified by the author:** connecting and signing with Phantom or Solflare on a phone, notifications and the background task on a phone, and any order with real funds (placing, Re-Anchor, cancel). [docs/TEST_PLAN_PHONE.md](docs/TEST_PLAN_PHONE.md) lists these steps; results will be added to the verification log.

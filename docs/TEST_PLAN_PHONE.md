@@ -1,6 +1,6 @@
-# Phone test plan (empty wallet first, funded order optional)
+# Phone test plan (empty wallet first, three wallets, funded order optional)
 
-This plan is for a normal Android phone with Phantom or Solflare. **Parts A to D need no money at all.** They cover everything a judge can check without funds: install, live data, the chart, connecting a wallet, signing a message, alerts, and the notification that opens a prefilled order. Part E is the only part that needs funds (about $15). Skip it if you have none: the app then shows, in plain words, what a real order needs and that nothing was signed.
+This plan is for a normal Android phone. It tests three wallet apps: Phantom, Solflare and Solana Mobile's Mock MWA Wallet (the "Fake Wallet" the hackathon rules mention). **Parts A to D need no money at all.** They cover everything a judge can check without funds: install, live data, the chart, connecting a wallet, signing a message, alerts, and the notification that opens a prefilled order. Part E is the only part that needs funds (about $15). Skip it if you have none: the app then shows, in plain words, what a real order needs and that nothing was signed.
 
 Wording of buttons and messages comes from the app code. If something reads slightly different on your screen, that is fine. Report only differences in behaviour.
 
@@ -11,7 +11,7 @@ Expect Parts A to D to take 20 to 30 minutes, plus a wait for the background-ale
 | Item | Needed for | Amount |
 |---|---|---|
 | An Android phone (arm64, almost every phone since about 2017) | everything | none |
-| Phantom or Solflare, set up with any wallet, **empty is fine** | Parts B to D | none |
+| Phantom, Solflare and the Solana Mobile **Mock MWA Wallet** (Part C), set up with any wallet, **empty is fine** | Parts B to D | none |
 | USDC on Solana in that wallet | Part E only | about $12 (the app's minimum order is $11) |
 | SOL in the same wallet | Part E only | about 0.01 SOL for fees |
 
@@ -28,10 +28,10 @@ Write down the time of any step that fails. It helps with the logs.
 2. **Install it.** Open the file. If Android says your browser (or file manager) is not allowed to install apps, tap Settings, switch on **Allow from this source**, go back and tap Install. If an older AnchorLimit is installed, this updates it.
    *Expected:* "App installed". If Play Protect asks to scan the app, choose Scan or Install anyway.
 3. **First launch, no wallet.** Open AnchorLimit.
-   *Expected:* the home screen opens (a dark screen with the title "AnchorLimit", a "Wallet" card, order-size chips and a list). Within a few seconds 14 assets appear: TSLAx, NVDAx, SPYx, AAPLx, CRCLx, COINx, QQQx, GOOGLx, AVGOx, then CBUCKS, OpiumBird, XMAS, AU79, YZY with a "Thin market" tag. Each row shows a Reference price, the 24-hour change, and an **Instant-buy premium** in percent with a dollar amount for the chosen size. "Price data by CoinGecko" appears near the top and at the bottom. Tap $25, $100 and $250: the numbers update (a size other than $50 can take up to about 15 seconds to fill because the proxy paces Jupiter requests). Pull down to refresh.
+   *Expected:* the home screen opens (a dark screen with the title "AnchorLimit", a "Wallet" card, order-size chips and a list). Within a few seconds 11 assets appear: TSLAx, NVDAx, SPYx, AAPLx, CRCLx, COINx, QQQx, GOOGLx, AVGOx, then CBUCKS (tagged "Thin market") and YZY. Each row shows a Reference price, the 24-hour change, and an **Instant-buy premium** in percent with a dollar amount for the chosen size. "Price data by CoinGecko" appears near the top and at the bottom. Tap $25, $100 and $250: the numbers update (a size other than $50 can take up to about 15 seconds to fill because the proxy paces Jupiter requests). Pull down to refresh.
    *If rows say "Quoting…" for more than 30 seconds, or you see an error:* check your internet and see "If something fails".
 4. **Run the self-test.** Tap **Alerts**, scroll to the bottom and tap **Run self-test**. It sends nothing and spends nothing.
-   *Expected:* "Self-test passed", with a tick for Crypto (address derivation), Proxy reachable, CoinGecko reference via proxy (14 prices), CoinGecko pool and hourly chart, and Secure storage, then the notification permission and wallet status. If it says "Self-test found a problem", screenshot the dialog and stop: the failing line says which part of the phone runtime is broken.
+   *Expected:* "Self-test passed", with a tick for Crypto (address derivation), Proxy reachable, CoinGecko reference via proxy (11 prices), CoinGecko pool and hourly chart, and Secure storage, then the notification permission and wallet status. If it says "Self-test found a problem", screenshot the dialog and stop: the failing line says which part of the phone runtime is broken.
 
 ### Part B. Market data and the anchor slider (no wallet)
 
@@ -40,45 +40,53 @@ Write down the time of any step that fails. It helps with the logs.
 6. **Drag the slider.** Drag the green thumb left and right in the card "Fair-Value Snapshot Limit (locked at signing)".
    *Expected:* you feel a small haptic tick at each step; the offset (for example 1.3%), the line "CoinGecko Reference ($X) − 1.3% → Fixed Trigger: $Y" and the trigger line on the chart move together; the "touched this trigger" sentence changes; a line says how many more tokens you would get if the order filled at the trigger instead of buying now.
 
-### Part C. Connect and verify, with an empty wallet
+### Part C. Connect and verify, with an empty wallet (repeat for each wallet)
 
-7. **Connect Phantom.** Go back to the home screen and tap **Connect wallet** in the Wallet card.
-   *Expected:* Phantom opens with a connect request for AnchorLimit. Approve it. You return to AnchorLimit.
-8. **Verify the wallet (free signature).** The card says "Verifying: approve the message in your wallet". Phantom opens again with a request to **sign a message** (Jupiter's ownership challenge, which contains your wallet address). Approve it.
-   *Expected:* the card shows **Wallet verified ✓** with the text "Signed in to Jupiter with a message signature. No funds moved." and either an order vault address or "No order vault yet: it is created when you place your first order." No money or transaction is involved. If you decline, the card says "Not verified" with a **Verify wallet (free signature)** button to try again.
-9. **Check it is remembered.** Close AnchorLimit from the recent apps list and open it again.
-   *Expected:* your address is still shown, with a **Verify wallet** button (the Jupiter session is not kept across launches; verifying again is one free signature).
-10. **Run the self-test again.** Alerts → Run self-test.
-    *Expected:* the Wallet line now says "connected abcd…wxyz" and either "can sign transactions", "signTransactions not reported", or "CANNOT sign transactions (orders need this)". Write down which one you see and which wallet it was.
-11. **Disconnect and repeat with Solflare.** On the Wallet card tap **Disconnect**. It does not open the wallet. Tap **Connect wallet** again and, when Android asks which wallet app to use, pick **Solflare** (or uninstall Phantom while testing). Approve the connection and the message signature.
-    *Expected:* the same result as steps 7 and 8 with Solflare.
+**Get the three wallets.** Phantom and Solflare are in the Play Store. The Mock MWA Wallet is Solana Mobile's development wallet: https://github.com/solana-mobile/mock-mwa-wallet (the project has no prebuilt release, so it has to be built from source with Android Studio; the project owner can provide a prebuilt copy). It keeps no keys between runs (it resets each time it is closed) and can simulate errors, so it is the safest way to see decline and error behaviour. Install only one wallet at a time if Android keeps asking which one to use, or pick the wallet in the chooser.
+
+For **each** wallet do steps 7 to 11. Write down the wallet name and version, and what you saw.
+
+7. **Connect.** On the home screen tap **Connect wallet** in the Wallet card.
+   *Expected:* the wallet app opens **once** with a connect request for "AnchorLimit". Approve it. Then, in the same wallet screen or right after, the wallet asks you to **sign a message** (it contains your wallet address and says it only proves ownership). Approve it. You return to AnchorLimit.
+8. **Check the result.** *Expected:* the Wallet card shows your address, **Wallet verified ✓**, and either "Signed in to Jupiter with a message signature. No funds moved." or, if Jupiter could not be reached, "Signature checked on this phone". If the wallet shows an error instead, copy its exact text (for example anything mentioning "identity", "icon" or a code such as -32602): that points at the app identity the wallet is validating.
+9. **Run the self-test.** Alerts → **Run self-test**. *Expected:* the Wallet line says "connected abcd…wxyz" and one of "can sign transactions", "signTransactions not reported", or "CANNOT sign transactions (orders need this)". Write down which one, for each wallet.
+10. **Close and reopen the app.** Swipe AnchorLimit out of the recent apps list and open it again. *Expected:* your address is still shown with **Wallet verified ✓** ("You signed earlier…") and a **Sign again** button, without any wallet prompt. Tap **Sign again** and approve: the wallet asks for the signature once.
+11. **Disconnect and reconnect.** Tap **Disconnect**. *Expected:* the card returns to "Wallet" with a Connect button, and **the wallet app does not open**. Tap **Connect wallet** again and approve: it works the same as step 7.
+
+**Cases that must not break the app** (do these once, with any wallet; the Mock MWA Wallet can simulate them):
+
+12. **Decline the connection.** Tap Connect wallet, then decline in the wallet. *Expected:* a dialog "Wallet connection was declined." and the Wallet card still offers Connect. Nothing is stored.
+13. **Connect, then decline the signature.** Approve the connection, decline the message. *Expected:* the wallet stays connected and the card says "Not verified: Request was declined in the wallet." with a **Verify wallet (free signature)** button. Tap it and approve: it becomes **Wallet verified ✓**.
+14. **Back out.** Tap Connect wallet and press Back or close the wallet without choosing. *Expected:* "Cancelled." (or the wallet-closed message), and the app is usable again.
+15. **Wallet not responding.** Force-stop the wallet app, then tap Connect wallet. *Expected:* if the wallet takes too long the app retries once by itself; if it still fails it says "The wallet did not respond in time. Open your wallet app once, then tap the button again." After opening the wallet once, connecting works.
+16. **Order screen while disconnected.** Open any asset. *Expected:* the button at the bottom reads **Connect wallet** (not "place order"); tapping it connects and signs as in step 7, and no error dialog appears behind the wallet screen.
 
 ### Part D. Alerts and the notification that opens a prefilled order
 
-12. **Allow notifications and watch assets.** Tap **Alerts**, then tap **Watch** next to CBUCKS. On Android 13 or newer, Android asks "Allow AnchorLimit to send you notifications?". Tap **Allow**.
+17. **Allow notifications and watch assets.** Tap **Alerts**, then tap **Watch** next to CBUCKS. On Android 13 or newer, Android asks "Allow AnchorLimit to send you notifications?". Tap **Allow**.
     *Expected:* CBUCKS shows **Watching** with threshold chips 0.3%, 0.5% and 1%. You can watch up to 5 assets (8 if the wallet holds a Seeker Genesis Token, which shows a "Seeker verified" badge on the Wallet card).
-13. **Send a test alert.** Tap **Send test alert and check now**.
-    *Expected:* a notification "AnchorLimit test alert" arrives, and a dialog says how many premium alerts and fills were sent. If the current premium of CBUCKS is above your threshold, a second notification "CBUCKS instant-buy premium +x.xx%" arrives within seconds, with the button **Anchor an order**.
-14. **Tap the notification.** Pull down the notification shade and tap the "premium" notification (or its **Anchor an order** button). Do this once with the app in the background and once after swiping the app out of the recent apps list (a cold start).
+18. **Send a test alert.** Tap **Send test alert and check now**.
+    *Expected:* a notification "AnchorLimit test alert" arrives (with the button **Anchor an order**), and a dialog says how many premium alerts and fills were sent. The test alert always links to an asset, so step 19 works even if no real premium crosses your threshold. If the current premium of CBUCKS is above your threshold, a second notification "CBUCKS instant-buy premium +x.xx%" arrives as well.
+19. **Tap the notification.** Pull down the notification shade and tap the "premium" notification (or its **Anchor an order** button). Do this **twice**: once with AnchorLimit in the background (warm start), and once after swiping AnchorLimit out of the recent apps list (cold start). Send a fresh test alert before each try.
     *Expected:* AnchorLimit opens on the CBUCKS order screen with the amount and the offset already filled in (the offset is about the size of the premium). Nothing is placed or signed.
-15. **See the honest "needs funds" step.** On that screen, scroll to the bottom (with an empty wallet connected).
+20. **See the honest "needs funds" step.** On that screen, scroll to the bottom (with an empty wallet connected).
     *Expected:* a yellow card "This wallet cannot place the order yet" explains that a real order needs at least $11 USDC and about 0.01 SOL, shows what the wallet holds, and says nothing was signed. The place-order button is disabled. This is the end of the empty-wallet path.
-16. **Background check (optional).** Turn the screen off, swipe AnchorLimit out of the recent apps list, and wait.
+21. **Background check (optional).** Turn the screen off, swipe AnchorLimit out of the recent apps list, and wait.
     *Expected:* if the premium of a watched asset stays above your threshold, a notification can arrive within roughly 15 to 60 minutes (Android runs background work at intervals of 15 minutes or more, later when the phone is idle or on battery saver). An alert for the same asset is not repeated for 6 hours. No alert after about 2 hours is worth reporting, together with the premium you saw in the app.
 
 ### Part E. A real $11 order (only with funds)
 
-Do this only if the wallet holds about $12 USDC and 0.01 SOL. Use SPYx or TSLAx (liquid assets).
+Do this only if the wallet holds about $12 USDC and 0.01 SOL. Use SPYx or TSLAx (liquid assets). The Mock MWA Wallet has no funds and cannot place a real order; use Phantom or Solflare.
 
-17. **Open the asset and enter 11** as the amount. Leave expiry at 7 days and slippage at 1%.
-18. **Place it.** Tap **Sign & place order**.
-    *Expected, in this order:* (a) a dialog **Place order?** saying you will buy with $11.00 USDC when the price falls to the trigger, that your USDC moves into **your Jupiter-managed vault**, and that **fill price is not guaranteed**. Tap **Sign & place**. (b) The wallet opens and asks you to sign the USDC **deposit transaction** (the sign-in message was already done in Part C, so this is usually the only prompt). Approve. (c) AnchorLimit waits (up to about 40 seconds) and shows **Order placed**, with an order id and a "View deposit on Solscan" button.
+22. **Open the asset and enter 11** as the amount. Leave expiry at 7 days and slippage at 1%.
+23. **Place it.** Tap **Sign & place order**.
+    *Expected, in this order:* (a) a dialog **Place order?** saying you will buy with $11.00 USDC when the price falls to the trigger, that your USDC moves into **your Jupiter-managed vault**, and that **fill price is not guaranteed**. Tap **Sign & place**. (b) The wallet opens and asks you to sign the USDC **deposit transaction** (the sign-in message was already done in Part C, so this is usually the only prompt; after a relaunch the app first asks for one free message signature again). Approve. (c) AnchorLimit waits (up to about 40 seconds) and shows **Order placed**, with an order id and a "View deposit on Solscan" button.
     *If you see "Refusing to sign: ...":* the app's own safety check rejected the transaction before it reached your wallet. Do not retry. Take a screenshot and report it.
-19. **See the open order.** Tap **View your orders**.
+24. **See the open order.** Tap **View your orders**.
     *Expected:* the **Open** tab shows "Buy SPYx", state **Open**, Amount $11.00, the Trigger price and the expiry. Right after placing it may briefly say "Waiting for deposit (no funds moved yet)". Pull down to refresh.
-20. **Re-Anchor.** Tap **Re-Anchor to Live Fair Value**, leave 0.4, tap **Preview new trigger**, then **Apply new trigger** and confirm. The wallet normally does not open for this step.
+25. **Re-Anchor.** Tap **Re-Anchor to Live Fair Value**, leave 0.4, tap **Preview new trigger**, then **Apply new trigger** and confirm. The wallet normally does not open for this step.
     *Expected:* the card shows the new trigger. Your deposit stays in the vault.
-21. **Cancel and get funds back.** Tap **Cancel order**, confirm, and approve the withdrawal in the wallet.
+26. **Cancel and get funds back.** Tap **Cancel order**, confirm, and approve the withdrawal in the wallet.
     *Expected:* the order leaves the Open tab and History shows **Cancelled** (it may show "Cancelling" or "Withdrawing" for a short time; pull to refresh). Your USDC is back in the wallet, a little SOL lower for fees. Write down the before and after numbers.
     *If this step shows "Refusing to sign: ...":* the withdrawal check has never been run against a real Jupiter withdrawal transaction. Take a screenshot and report it; your $11 stays safely in the vault and can be withdrawn on jup.ag.
 
@@ -117,6 +125,7 @@ Quick fixes worth trying once, for non-money steps: pull to refresh, force-stop 
 
 | Risk | What happens | What to do |
 |---|---|---|
+| The wallet rejects the app identity (an error mentioning "identity", "icon" or code -32602) | Connecting fails before any prompt. The app shows the wallet's code. | Copy the exact text and the wallet name and version. The identity is name AnchorLimit, uri https://anchorlimit.100-49-174-38.sslip.io, icon `icon.png` (relative), which is what walletlib-based wallets require. |
 | Wallet reports no `signTransactions` support | Connecting and verifying work, but a real order cannot be signed. The self-test and the order screen say so. | Try the other wallet. Report which wallet and version. |
 | Unfunded or underfunded wallet | The app blocks it before you sign. If Jupiter itself cannot confirm a deposit, the order can sit as "Waiting for deposit (no funds moved yet)" and disappears from the list after 10 minutes. | Do not retry. Check Orders and your wallet balance. |
 | USDC in a different wallet account than the connected one | The app shows 0.00 USDC. | Send USDC to the connected address, or reconnect with the funded account. |
