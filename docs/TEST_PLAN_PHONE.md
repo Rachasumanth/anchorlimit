@@ -34,6 +34,9 @@ Write down the time of each step if something fails. It helps with the logs.
    *Expected:* within a few seconds the home screen lists 12 assets (TSLAx, NVDAx, SPYx, AAPLx, CRCLx, COINx, QQQx, GOOGLx, JUP, BONK, WIF, JTO). Each row shows a Reference price, the 24-hour change and a spread in percent with a dollar amount for the order size you picked. The long-tail tokens say "Slippage & spread penalty avoided". At the bottom: "Reference prices powered by CoinGecko". The top-right button says **Connect**. Tap different order sizes ($25, $50, $100, $250); the spreads update. Pull down to refresh.
    *If rows say "Quoting…" for more than 30 seconds or show an error:* check your internet and see "If something fails".
 
+3b. **Run the self-test.** Tap **Alerts**, scroll to the bottom and tap **Run self-test**. It sends nothing and spends nothing.
+   *Expected:* a dialog "Self-test passed" listing a tick for Crypto (address derivation), Proxy reachable, CoinGecko reference via proxy (12 prices), Secure storage, then the notification permission and wallet status. If it says "Self-test found a problem", screenshot the dialog and stop: the failing line says which part of the phone runtime is broken (for example the crypto library), and an order would fail for the same reason.
+
 ### Part B. Connect and sign in
 
 4. **Connect Phantom.** Tap **Connect**.

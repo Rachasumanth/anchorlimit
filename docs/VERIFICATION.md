@@ -114,3 +114,14 @@ Request and response field names for challenge, verify, refresh, vault, craft, c
 - A successful order create and the cancel/confirm-cancel withdrawal, because they need a funded wallet. The create path past deposit confirmation, `fillPercent` progress and the `open` state were not observed.
 - Behaviour of the public Caddy `X-Forwarded-For` handling was inferred from the 429 test, not from the Caddyfile.
 - Which RPC endpoint answered each `/v1/rpc` call (the response does not say). All returned 200.
+
+
+## Re-run on Dec 11, 2026 (after the quote pacing change)
+
+- `cd proxy && node --test`: 7 of 7 pass (adds a test that quotes start one per gap and that a flagged stale quote is served when Jupiter rate-limits).
+- `BASE=https://anchorlimit-api.100-49-174-38.sslip.io node scripts/verify-routes.mjs`: 30 of 30 pass through the public URL.
+- Measured Jupiter limit on the project key: 10 requests return 200, the 11th and 12th in the next 4 s return 429 (`x-ratelimit-current: 10`, `x-ratelimit-remaining: 0`). The proxy therefore starts at most one quote per second and warms the default $50 quotes every 25 s.
+- Burst test of all 12 assets through the public URL before the change: 2 of 12 failed with 502 on every burst (3 bursts). After the change: 0 of 12 failed in two bursts. The warmed $50 view answered in 0.2 s; a cold $100 view took 11.2 s.
+- App: `tsc --noEmit` clean, `vitest` 21 of 21 pass.
+- APK secret scan (`scripts/scan-secrets.sh`): no key patterns and no exact key values in the repo, git history or the unzipped APK. The JS bundle contains the proxy URL once and none of: `workers.dev`, the web debug wallet, `seeker-connect`, `x-api-key`, `x-cg-pro-api-key`.
+- Not verified: anything that needs a phone (wallet connect and signing, notifications, the background task) and anything that needs real funds (a successful order, Re-Anchor, cancel with funds returned). This machine has no `/dev/kvm`, so no emulator.
