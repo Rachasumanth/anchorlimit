@@ -1,0 +1,1608 @@
+{
+  "generatedAt": "2026-12-11T09:05:50.850Z",
+  "method": {
+    "summary": "Discover thin Solana tokens, filter by top-pool liquidity/volume, require a fresh CoinGecko reference by mint and a clean mint account, screen with one $50 Jupiter quote, test Trigger V2 deposit/craft on the shortlist, then sample $50 x3 (>=65 s apart) and $25/$100/$250 once.",
+    "premiumFormula": "(usd / (outAmount / 10^decimals) / coingeckoUsdPrice - 1) * 100, USDC treated as $1",
+    "quoteEndpoint": "GET https://api.jup.ag/swap/v2/order?inputMint=USDC&outputMint=<mint>&amount=<usdc*1e6> (no taker)",
+    "discoverySources": [
+      "coingecko-onchain megafilter + trending_pools",
+      "jupiter tokens/v2 toporganicscore + toptraded (24h)",
+      "coingecko-onchain megafilter pages 5-8 (liq 40k-150k) and 4-5 (150k-600k) [wave 2]"
+    ],
+    "discovered": 250,
+    "passedPrefilter": 103,
+    "screenedWithJupiterQuote": 91,
+    "thresholds": {
+      "minLiquidityUsd": 40000,
+      "minVolume24hUsd": 20000,
+      "maxLiquidityUsd": 3000000,
+      "maxReferenceAgeSec": 900,
+      "sampleGapMs": 65000
+    },
+    "triggerV2": "deposit/craft with a throwaway in-memory ed25519 key, 11 USDC, orderType price/single. Craft only; no order created, no funds moved.",
+    "triggerNegativeControl": {
+      "status": 400,
+      "accepted": false,
+      "body": "{\"error\":\"Mint 8Sgb5AKCQroJzLUpxhjEe2MBbsEqrZMFcbkpsP7jh9cx not found\"}"
+    },
+    "callsMade": {
+      "jupiter": 244,
+      "jupiterByKind": {
+        "tokenlist": 3,
+        "screen": 104,
+        "trigger-auth": 6,
+        "trigger-vault": 6,
+        "trigger-craft": 18,
+        "size": 56,
+        "sample50": 51
+      },
+      "coingecko": 163,
+      "rpc": 3,
+      "jupiter429": 14
+    },
+    "startedAt": "2026-12-11T08:37:59.099Z"
+  },
+  "selected": [
+    {
+      "symbol": "YZY",
+      "name": "YZY",
+      "mint": "DrZ26cKJDksVRWib3DVVsjo9eeXccc7hKhDJviiYEEZY",
+      "decimals": 6,
+      "kind": "spl",
+      "liquidityUsd": 37213577,
+      "volume24hUsd": 196045,
+      "premiumPct": {
+        "p25": 1.664,
+        "p50_samples": [
+          1.932,
+          1.88,
+          1.885
+        ],
+        "p100": 2.049,
+        "p250": 2.135
+      },
+      "priceImpactPct": -0.017782543947738906,
+      "priceImpactBySizePct": {
+        "25": -0.015759646297962216,
+        "50": -0.017782543947738906,
+        "100": -0.019474971935662996,
+        "250": -0.020296386939514674
+      },
+      "triggerV2": "accepted",
+      "notes": {
+        "topPool": "YZY / USDC on meteora",
+        "referenceUsdAtLastSample": 0.28808290465035785,
+        "referenceAgeSecAtLastSample": 9,
+        "referenceMovedBetweenFirstAndLastSamplePct": 0,
+        "change24hPct": -0.034986287383479135,
+        "topPoolPriceVsReferencePct": 0.26,
+        "lastQuotePriceVsTopPoolPricePct": 1.62,
+        "spreadOfP50SamplesPp": 0.053,
+        "route": "GoonFi V2 > Meteora DLMM > Meteora DLMM",
+        "mintAuthority": "revoked",
+        "freezeAuthority": "none",
+        "tokenProgram": "spl-token",
+        "jupiter": {
+          "organicScore": 48.38968362466457,
+          "verified": true,
+          "holderCount": 18069
+        },
+        "risks": [
+          "liquidity figures disagree: CoinGecko top pool $37213577 vs Jupiter token list $1543470"
+        ],
+        "measuredAt": {
+          "screen": "2026-12-11T08:47:22.512Z",
+          "samples": [
+            "2026-12-11T08:53:03.802Z",
+            "2026-12-11T08:55:09.806Z",
+            "2026-12-11T08:57:15.813Z"
+          ]
+        }
+      }
+    },
+    {
+      "symbol": "AU79",
+      "name": "AU79",
+      "mint": "AT13ipG8K4HDyEJm3H1ZVQV2Bw8sihewoLQReSMsYo3o",
+      "decimals": 9,
+      "kind": "spl",
+      "liquidityUsd": 196398,
+      "volume24hUsd": 329082,
+      "premiumPct": {
+        "p25": 3.539,
+        "p50_samples": [
+          3.511,
+          2.456,
+          3.439
+        ],
+        "p100": 1.724,
+        "p250": 2.683
+      },
+      "priceImpactPct": -0.0032882135949361766,
+      "priceImpactBySizePct": {
+        "25": -0.005410607901221965,
+        "50": -0.0032882135949361766,
+        "100": -0.006993612069769539,
+        "250": -0.018001438124999197
+      },
+      "triggerV2": "accepted",
+      "notes": {
+        "topPool": "AU79 / SOL on raydium",
+        "referenceUsdAtLastSample": 0.0019345145190084317,
+        "referenceAgeSecAtLastSample": 16,
+        "referenceMovedBetweenFirstAndLastSamplePct": 1.99,
+        "change24hPct": 232.31702794819483,
+        "topPoolPriceVsReferencePct": 3.02,
+        "lastQuotePriceVsTopPoolPricePct": 0.4,
+        "spreadOfP50SamplesPp": 1.055,
+        "route": "ZeroFi > Raydium CP",
+        "mintAuthority": "revoked",
+        "freezeAuthority": "none",
+        "tokenProgram": "spl-token",
+        "jupiter": null,
+        "risks": [
+          "very volatile: 232% 24h change"
+        ],
+        "measuredAt": {
+          "screen": "2026-12-11T09:01:11.978Z",
+          "samples": [
+            "2026-12-11T09:02:17.189Z",
+            "2026-12-11T09:03:22.470Z",
+            "2026-12-11T09:04:27.732Z"
+          ]
+        }
+      }
+    },
+    {
+      "symbol": "OpiumBird",
+      "name": "Opium Bird",
+      "mint": "HmCxqpgxaQng3A73F7vLgJjc9sr6ACFt8CEJwWY2hMGR",
+      "decimals": 6,
+      "kind": "spl",
+      "liquidityUsd": 70848,
+      "volume24hUsd": 311857,
+      "premiumPct": {
+        "p25": 2.686,
+        "p50_samples": [
+          3.495,
+          3.437,
+          4.415
+        ],
+        "p100": 3.587,
+        "p250": 4.061
+      },
+      "priceImpactPct": -0.0017213659348581654,
+      "priceImpactBySizePct": {
+        "25": -0.01606863540612069,
+        "50": -0.0017213659348581654,
+        "100": -0.003370068948693417,
+        "250": -0.025663019491551836
+      },
+      "triggerV2": "accepted",
+      "notes": {
+        "topPool": "OpiumBird / SOL on pumpswap",
+        "referenceUsdAtLastSample": 0.0005734106751673397,
+        "referenceAgeSecAtLastSample": 15,
+        "referenceMovedBetweenFirstAndLastSamplePct": -0.21,
+        "change24hPct": 66.41428746267881,
+        "topPoolPriceVsReferencePct": 3.2,
+        "lastQuotePriceVsTopPoolPricePct": 1.18,
+        "spreadOfP50SamplesPp": 0.978,
+        "route": "BisonFi > Pump.fun Amm",
+        "mintAuthority": "revoked",
+        "freezeAuthority": "none",
+        "tokenProgram": "spl-token",
+        "jupiter": {
+          "organicScore": 65.4218205422425,
+          "holderCount": 3319
+        },
+        "risks": [
+          "very volatile: 66% 24h change"
+        ],
+        "measuredAt": {
+          "screen": "2026-12-11T08:40:08.112Z",
+          "samples": [
+            "2026-12-11T08:53:17.308Z",
+            "2026-12-11T08:55:23.308Z",
+            "2026-12-11T08:57:29.313Z"
+          ]
+        }
+      }
+    },
+    {
+      "symbol": "XMAS",
+      "name": "XMAS",
+      "mint": "4jfRNGVvZCCe98hWLPtizGxMAGrCDCVgLzdBHgM2pump",
+      "decimals": 6,
+      "kind": "spl",
+      "liquidityUsd": 77991,
+      "volume24hUsd": 170397,
+      "premiumPct": {
+        "p25": 1.352,
+        "p50_samples": [
+          1.679,
+          2.333,
+          2.329
+        ],
+        "p100": 1.823,
+        "p250": 2.876
+      },
+      "priceImpactPct": -0.025396435737214416,
+      "priceImpactBySizePct": {
+        "25": -0.022493739705181787,
+        "50": -0.025396435737214416,
+        "100": -0.026647487140819368,
+        "250": -0.03053495219996722
+      },
+      "triggerV2": "accepted",
+      "notes": {
+        "topPool": "XMAS / AMZNx on pumpswap",
+        "referenceUsdAtLastSample": 0.000735774522223491,
+        "referenceAgeSecAtLastSample": 7,
+        "referenceMovedBetweenFirstAndLastSamplePct": -0.62,
+        "change24hPct": -40.36567151762409,
+        "topPoolPriceVsReferencePct": 0.92,
+        "lastQuotePriceVsTopPoolPricePct": 1.4,
+        "spreadOfP50SamplesPp": 0.654,
+        "route": "ZeroFi > Meteora DLMM > Pump.fun Amm",
+        "mintAuthority": "revoked",
+        "freezeAuthority": "none",
+        "tokenProgram": "token-2022",
+        "jupiter": null,
+        "risks": [
+          "Token-2022 program (no transfer fee or transfer hook found)",
+          "very volatile: -40% 24h change",
+          "pool only 22 days old"
+        ],
+        "measuredAt": {
+          "screen": "2026-12-11T09:00:44.978Z",
+          "samples": [
+            "2026-12-11T09:02:21.692Z",
+            "2026-12-11T09:03:26.973Z",
+            "2026-12-11T09:04:32.229Z"
+          ]
+        }
+      }
+    },
+    {
+      "symbol": "CBUCKS",
+      "name": "Cartoon Money",
+      "mint": "DtcicPCKTKeAh7TDEzTym3hXeoHAoMiBdYJhMYxZpump",
+      "decimals": 6,
+      "kind": "spl",
+      "liquidityUsd": 195095,
+      "volume24hUsd": 91357,
+      "premiumPct": {
+        "p25": 2.645,
+        "p50_samples": [
+          2.025,
+          1.871,
+          1.877
+        ],
+        "p100": 1.918,
+        "p250": 2.084
+      },
+      "priceImpactPct": -0.006685782393586846,
+      "priceImpactBySizePct": {
+        "25": -0.006452364214159753,
+        "50": -0.006685782393586846,
+        "100": -0.007215338858259097,
+        "250": -0.008697951064827906
+      },
+      "triggerV2": "accepted",
+      "notes": {
+        "topPool": "CBUCKS / USDC on pumpswap",
+        "referenceUsdAtLastSample": 0.0028760282877585927,
+        "referenceAgeSecAtLastSample": 14,
+        "referenceMovedBetweenFirstAndLastSamplePct": 0.15,
+        "change24hPct": -3.8422400910594914,
+        "topPoolPriceVsReferencePct": 0,
+        "lastQuotePriceVsTopPoolPricePct": 1.88,
+        "spreadOfP50SamplesPp": 0.155,
+        "route": "Pump.fun Amm",
+        "mintAuthority": "revoked",
+        "freezeAuthority": "none",
+        "tokenProgram": "token-2022",
+        "jupiter": {
+          "organicScore": 64.3100086280284,
+          "holderCount": 3146
+        },
+        "risks": [
+          "Token-2022 program (no transfer fee or transfer hook found)"
+        ],
+        "measuredAt": {
+          "screen": "2026-12-11T08:46:10.497Z",
+          "samples": [
+            "2026-12-11T08:53:30.804Z",
+            "2026-12-11T08:55:36.809Z",
+            "2026-12-11T08:57:42.809Z"
+          ]
+        }
+      }
+    },
+    {
+      "symbol": "AVGOx",
+      "name": "Broadcom xStock",
+      "mint": "XsgSaSvNSqLTtFuyWPBhK9196Xb9Bbdyjj4fH3cPJGo",
+      "decimals": 8,
+      "kind": "spl",
+      "liquidityUsd": 309500,
+      "volume24hUsd": 152052,
+      "premiumPct": {
+        "p25": 1.066,
+        "p50_samples": [
+          1.069,
+          0.988,
+          0.895
+        ],
+        "p100": 1.051,
+        "p250": 0.951
+      },
+      "priceImpactPct": -0.00009850033352342248,
+      "priceImpactBySizePct": {
+        "25": -0.0003459409520082919,
+        "50": -0.00009850033352342248,
+        "100": -0.0009498489123186627,
+        "250": -0.000937873676982119
+      },
+      "triggerV2": "accepted",
+      "notes": {
+        "topPool": "AVGOx / USDC on raydium-clmm",
+        "referenceUsdAtLastSample": 316.18146192510216,
+        "referenceAgeSecAtLastSample": 5,
+        "referenceMovedBetweenFirstAndLastSamplePct": 0,
+        "change24hPct": -2.001742250480136,
+        "topPoolPriceVsReferencePct": 0.13,
+        "lastQuotePriceVsTopPoolPricePct": 0.77,
+        "spreadOfP50SamplesPp": 0.175,
+        "route": "JupiterZ",
+        "mintAuthority": "active",
+        "freezeAuthority": "active",
+        "tokenProgram": "token-2022",
+        "jupiter": {
+          "organicScore": 66.41969719751344,
+          "verified": true,
+          "holderCount": 12571
+        },
+        "risks": [
+          "mint authority NOT revoked",
+          "freeze authority present",
+          "Token-2022 permanent delegate (issuer can move/burn balances)",
+          "Token-2022 pausable (issuer can halt transfers)",
+          "Token-2022 program (no transfer fee or transfer hook found)"
+        ],
+        "measuredAt": {
+          "screen": "2026-12-11T08:46:15.044Z",
+          "samples": [
+            "2026-12-11T08:53:21.838Z",
+            "2026-12-11T08:55:27.835Z",
+            "2026-12-11T08:57:33.842Z"
+          ]
+        }
+      }
+    }
+  ],
+  "rejected": [
+    {
+      "symbol": "WETH",
+      "mint": "7vfCXTUXx5WJV5JADk17DUJ4ksgau7utNKj4b963voxs",
+      "reason": "too liquid ($3482074), premium would be ~0"
+    },
+    {
+      "symbol": "bob",
+      "mint": "A3H3i6NApqJhuW17dXV6jdfKcJPmrRdz9dyAufWBXqnD",
+      "reason": "liquidity $24065 below $40000"
+    },
+    {
+      "symbol": "LDR",
+      "mint": "63SErNtBMa4oM2P2QFFu62YTzuNQCtxwBufH5rLHpump",
+      "reason": "liquidity $24041 below $40000"
+    },
+    {
+      "symbol": "CoT",
+      "mint": "5kqi4kDq56H9UfHq14jXtmy189zpyxaYdXCQ4qHvDtHW",
+      "reason": "24h volume $5072 below $20000"
+    },
+    {
+      "symbol": "Fartcoin",
+      "mint": "9BB6NFEcjBCtnNLFko2FqVQBq8HHM13kCyYcdQbgpump",
+      "reason": "too liquid ($3454905), premium would be ~0"
+    },
+    {
+      "symbol": "NEURABOOK",
+      "mint": "EqFSGHMqYmgzMzNMJbWsjH3qzXMW2KzhT4HuviAZpump",
+      "reason": "liquidity $14507 below $40000"
+    },
+    {
+      "symbol": "SC",
+      "mint": "J8xJDFv4WL4JaFqWqiEwmE5NY44mYcCH7ZxjxmeJJXbU",
+      "reason": "liquidity $31412 below $40000"
+    },
+    {
+      "symbol": "JIMMY",
+      "mint": "38M2z4UCfZEkUHFzD48vhKQhFhNyRGto8pZbLjNipump",
+      "reason": "liquidity $29530 below $40000"
+    },
+    {
+      "symbol": "SHRINCS",
+      "mint": "4r4ohWwRwi4hnb69BbKuE3yH7P63RtVCywA6CrARpump",
+      "reason": "liquidity $18933 below $40000"
+    },
+    {
+      "symbol": "PUMPCHAN",
+      "mint": "2uin5vkWvGf8zMqrFRmFkPjKfMphLKjJDiw1KDTWpump",
+      "reason": "liquidity $24870 below $40000"
+    },
+    {
+      "symbol": "にくまる",
+      "mint": "DzKbm41ZuztSpwjddZJ9LnKfPm8fgHEheiqQBxKK2PCn",
+      "reason": "liquidity $11758 below $40000"
+    },
+    {
+      "symbol": "$WIF",
+      "mint": "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm",
+      "reason": "too liquid ($3218031), premium would be ~0"
+    },
+    {
+      "symbol": "TRUMP",
+      "mint": "6p6xgHyF7AeE6TZkSmFsko444wqoP15icUSqi2jfGiPN",
+      "reason": "too liquid ($3219090), premium would be ~0"
+    },
+    {
+      "symbol": "jellyjelly",
+      "mint": "FeR8VBqNRSUD5NtXAj2n3j1dAHkZHfyDktKuLXD4pump",
+      "reason": "too liquid ($3657628), premium would be ~0"
+    },
+    {
+      "symbol": "GTR",
+      "mint": "CatEvkKVmK2fsiVJZ3EzEBuCW8bmNoHKxsXvbBggdebp",
+      "reason": "24h volume $6509 below $20000"
+    },
+    {
+      "symbol": "MEMEMAN",
+      "mint": "79hQSeQtMsVLFH8vCT8LysFnJDqiwSxQyTA7cMVgyaHB",
+      "reason": "liquidity $36100 below $40000"
+    },
+    {
+      "symbol": "MOONCAT",
+      "mint": "4hn249bQbXJvARWeraX2AtWYzeJES4zS3pk3HmghxP7a",
+      "reason": "liquidity $6295 below $40000"
+    },
+    {
+      "symbol": "OPENFACE",
+      "mint": "6LCcrc9yR5K8oY9bquQTYo29SzJNt1XwLpJ2RzGtpump",
+      "reason": "liquidity $19366 below $40000"
+    },
+    {
+      "symbol": "USDT",
+      "mint": "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+      "reason": "too liquid ($27504366), premium would be ~0"
+    },
+    {
+      "symbol": "JupUSD",
+      "mint": "JuprjznTrTSp2UFa3ZBUFgwdAmtZCq4MQCwysN55USD",
+      "reason": "too liquid ($16556337), premium would be ~0"
+    },
+    {
+      "symbol": "Minechy",
+      "mint": "38LpejtCWvS7vcVaZThmhewdTSfaxVuJNgDFf75spump",
+      "reason": "liquidity $24513 below $40000"
+    },
+    {
+      "symbol": "NOVA",
+      "mint": "AnAL9QQBFE3QiAnVDUXFUSutaNXei4msP6sV1npQpump",
+      "reason": "liquidity $11842 below $40000"
+    },
+    {
+      "symbol": "Bonk",
+      "mint": "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263",
+      "reason": "too liquid ($5453676), premium would be ~0"
+    },
+    {
+      "symbol": "PYUSD",
+      "mint": "2b1kV6DkPAnxd5ixfnxCpjxmKwqjjaYmCZfHsFu24GXo",
+      "reason": "too liquid ($28104690), premium would be ~0"
+    },
+    {
+      "symbol": "TAPPR",
+      "mint": "B63RwPxiBGWGoV4EoaTKjb3XDemysiD4Pv4HvL1ypump",
+      "reason": "liquidity $7527 below $40000"
+    },
+    {
+      "symbol": "Quanticular",
+      "mint": "jk1gN3Yx4LRpchpd1ntT9cjFYnZuCXvARw4MaUrroZr",
+      "reason": "liquidity $24031 below $40000"
+    },
+    {
+      "symbol": "GOAT",
+      "mint": "ARWxzNmNJ7JWFDbaCYE1sGqRyM9dvpb5WLC9Htu8pump",
+      "reason": "liquidity $5114 below $40000"
+    },
+    {
+      "symbol": "JitoSOL",
+      "mint": "J1toso1uCk3RLmjorhTtrVwY9HJ7X8V9yYac6Y7kGCPn",
+      "reason": "too liquid ($573979987), premium would be ~0"
+    },
+    {
+      "symbol": "LIANG",
+      "mint": "h649hRTwuLGWh68BzEq8EZqburVdLoiX8ckRcV3pump",
+      "reason": "liquidity $17121 below $40000"
+    },
+    {
+      "symbol": "mSOL",
+      "mint": "mSoLzYCxHdYgdzU16g5QSh3i5K3z3KZK7ytfqcJm7So",
+      "reason": "too liquid ($125525089), premium would be ~0"
+    },
+    {
+      "symbol": "jlUSDC",
+      "mint": "9BEcn9aPEmhSPbPQeFGjidRiEKki46fVQDyPpSQXPA2D",
+      "reason": "too liquid ($451056191), premium would be ~0"
+    },
+    {
+      "symbol": "BITCORN",
+      "mint": "6tdMznSKUgxZtgTRXnbfBECbrh7cccsnTzbrsVThETCH",
+      "reason": "liquidity $5507 below $40000"
+    },
+    {
+      "symbol": "Jesus",
+      "mint": "4nudep46jxo3zfFX17dtVGDSrw2PGGHuVioxXLbypump",
+      "reason": "liquidity $14840 below $40000"
+    },
+    {
+      "symbol": "QBTC",
+      "mint": "GuLhPtVevAzZqAMAGGU8JpeeykNBFBnGc1Cd4ejaETCH",
+      "reason": "liquidity $6973 below $40000"
+    },
+    {
+      "symbol": "QNTS",
+      "mint": "BBMpZ9mse6hiG2SyWVBSgZFwNqRQSoZ8PaarMzvZpump",
+      "reason": "liquidity $16399 below $40000"
+    },
+    {
+      "symbol": "WEIRDCORE",
+      "mint": "5Bca3oUBDCawrf5WCShW25d2jLJ6hVLXXTn9kpLspump",
+      "reason": "liquidity $14172 below $40000"
+    },
+    {
+      "symbol": "hSOL",
+      "mint": "he1iusmfkpAdwvxLNGV8Y1iSbj4rUy6yMhEA3fotn9A",
+      "reason": "too liquid ($30613170), premium would be ~0"
+    },
+    {
+      "symbol": "DEKO",
+      "mint": "7mqBGJqLjyBCfkFdkrnRYm3pN3d9aDN7Zu5DBLTS1EiP",
+      "reason": "liquidity $6262 below $40000"
+    },
+    {
+      "symbol": "Engrave",
+      "mint": "5Xj6mbahDa2cBVs37GZ1EchDfSqALBwcTdXDW8vSpump",
+      "reason": "liquidity $8813 below $40000"
+    },
+    {
+      "symbol": "ABTC",
+      "mint": "Bizn7DieoRMU4theXEwPGH3zo7ziBXNVAs8VN26nETCH",
+      "reason": "liquidity $12541 below $40000"
+    },
+    {
+      "symbol": "INSCRIBOOR",
+      "mint": "3WYmcE3JC61otswaiD1nJw9zg8etxtrYWHRqsxm8ETCH",
+      "reason": "liquidity $16014 below $40000"
+    },
+    {
+      "symbol": "USDGO",
+      "mint": "72puLt71H93Z9CzHuBRTwFpL4TG3WZUhnoCC7p8gxigu",
+      "reason": "too liquid ($4283277), premium would be ~0"
+    },
+    {
+      "symbol": "Punch",
+      "mint": "FXcYQKqFqH8HXLTvY7o1q8K4GgtpgP8p6tAZUfQEpump",
+      "reason": "liquidity $9329 below $40000"
+    },
+    {
+      "symbol": "ANTFUN",
+      "mint": "CWZ6BsdnjkDVTGkmL6bGbJXXig6ceef12KvyGQW14cMt",
+      "reason": "too liquid ($3730360), premium would be ~0"
+    },
+    {
+      "symbol": "GTA6",
+      "mint": "4kjruqGHDsSqkMdFfCjV7Vb62HPFhtXyWc2t6JpQzDnz",
+      "reason": "liquidity $29124 below $40000"
+    },
+    {
+      "symbol": "PUMPCHAN",
+      "mint": "CZkCS3eBLJQDFyHTQ4bZceF8GQkx16tTrA44x4amtkfU",
+      "reason": "no CoinGecko USD reference price for this mint"
+    },
+    {
+      "symbol": "AU79",
+      "mint": "7riD7DA5PfshjmsZr2benXMWe2J9DiSxV92sFJtykqkN",
+      "reason": "no CoinGecko USD reference price for this mint"
+    },
+    {
+      "symbol": "ALM",
+      "mint": "DWXCabaw6ZdnijMVy7Tuu8ySBT9tzNuMirWxBLU4UanG",
+      "reason": "no CoinGecko USD reference price for this mint"
+    },
+    {
+      "symbol": "SCHRO",
+      "mint": "okicjfkQNEHUzYGKzEkK8VKBePdtZH3R5EgbCyFntvp",
+      "reason": "no CoinGecko USD reference price for this mint"
+    },
+    {
+      "symbol": "Alfred",
+      "mint": "D4EsLtJVdtFabv8kcmmAozfzDp4LJLcEadHs7CC4g8a",
+      "reason": "no CoinGecko USD reference price for this mint"
+    },
+    {
+      "symbol": "QuantBULL",
+      "mint": "KSEJKLJyzVeLF3kadnwLV1WfTodRpofgYCJuoGwfk3w",
+      "reason": "no CoinGecko USD reference price for this mint"
+    },
+    {
+      "symbol": "MOONCAT",
+      "mint": "QrrPFUEtVZ3AWRFxZNgkbMmvQoyjEjcwGzq5gHvZmXF",
+      "reason": "no CoinGecko USD reference price for this mint"
+    },
+    {
+      "symbol": "Netunyehu",
+      "mint": "5HRShrikLjCpKXm6jEnH2FrPpi8nhW11VkhgvvhmnwXq",
+      "reason": "no CoinGecko USD reference price for this mint"
+    },
+    {
+      "symbol": "AYKANYSH",
+      "mint": "Q6SfqAKA9mRfx2ZrJb5zP2WVo6oywk5tXv1dvDf6rj5",
+      "reason": "no CoinGecko USD reference price for this mint"
+    },
+    {
+      "symbol": "ALM",
+      "mint": "7mDLdiX195vSHwAFf4tx1vRC4ddutCLfgApEikwgzG3M",
+      "reason": "no CoinGecko USD reference price for this mint"
+    },
+    {
+      "symbol": "MOONCAT",
+      "mint": "HrXVHg2C2ckdaKtVL9N1Ls8BjTi5v9gkV4XhXErcETCH",
+      "reason": "no CoinGecko USD reference price for this mint"
+    },
+    {
+      "symbol": "UOF",
+      "mint": "6XpdaizGcVT2SxwdaKSfXF1kmm1JTeXigfTcf6G6EXpc",
+      "reason": "no CoinGecko USD reference price for this mint"
+    },
+    {
+      "symbol": "TOWN",
+      "mint": "Hua2idSeCeFDRjergyvcpYB5ryx3P545gT4DWXbZQ6tH",
+      "reason": "no CoinGecko USD reference price for this mint"
+    },
+    {
+      "symbol": "TENEO",
+      "mint": "B6zp7ThqSDAX4F2nMHMe2ifyXQeSE9DysUP53eN2AhUq",
+      "reason": "no CoinGecko USD reference price for this mint"
+    },
+    {
+      "symbol": "ETCHY",
+      "mint": "5xzFGwQm2CubbfWf7XRbpwDwzav8jUediYWMPwTTfG8",
+      "reason": "no CoinGecko USD reference price for this mint"
+    },
+    {
+      "symbol": "ALM",
+      "mint": "99NvXuAY46QhWAYYzZb7ioAYjEiTB8xRJ9XNjVxya2Y",
+      "reason": "no CoinGecko USD reference price for this mint"
+    },
+    {
+      "symbol": "FROG",
+      "mint": "MSYzbca1fbKmWS4RordXS838tyhBfaJeTZLkioe1Hop",
+      "reason": "no CoinGecko USD reference price for this mint"
+    },
+    {
+      "symbol": "TENEO",
+      "mint": "AiFhTggrea4Fj39P7NPR4e3n8KfZAixqngWhCmZoDpY",
+      "reason": "no CoinGecko USD reference price for this mint"
+    },
+    {
+      "symbol": "BITPE",
+      "mint": "4y9vKsAbgB4nZNQ8s2QxWm5BVN4hPexvhAFK56UPpump",
+      "reason": "no CoinGecko USD reference price for this mint"
+    },
+    {
+      "symbol": "NEURAWORLD",
+      "mint": "6ptqh7qRNJQaxJBHJMeFCgvE76WXbMSyCiYt5jVkrPQo",
+      "reason": "no CoinGecko USD reference price for this mint"
+    },
+    {
+      "symbol": "STRN",
+      "mint": "12SThVWFcLzoyjjq16PeH5HDv8H6CrVkUgmpa4Nk7DCe",
+      "reason": "no CoinGecko USD reference price for this mint"
+    },
+    {
+      "symbol": "ACR",
+      "mint": "KY523ttMvyDdAFEyNtqXQBVtYKwk1SNCawrkyV6N8TM",
+      "reason": "no CoinGecko USD reference price for this mint"
+    },
+    {
+      "symbol": "MUSK",
+      "mint": "D4BPL1zvhhJbxUdgi2qVUtjx4jeQWyUr2PAUjKc9rN5x",
+      "reason": "no CoinGecko USD reference price for this mint"
+    },
+    {
+      "symbol": "CLAVTOSHI",
+      "mint": "DRaaXQnaphZQxbJZH5uQ5bv38MXk7eZh8e8LfFBnpump",
+      "reason": "no CoinGecko USD reference price for this mint"
+    },
+    {
+      "symbol": "UBF",
+      "mint": "CwfZfjNQWQ281QfQD37JXaS9RUqca9hfchKhgGtcU7br",
+      "reason": "no CoinGecko USD reference price for this mint"
+    },
+    {
+      "symbol": "MOONCAT",
+      "mint": "AsqbmRNkFixeca9NuFPCKs8u4tU4tAYE3xe1BqYhRji",
+      "reason": "no CoinGecko USD reference price for this mint"
+    },
+    {
+      "symbol": "ALM",
+      "mint": "5mVFdww9GGsdPVHbg95pShrW7XCKw5jujPXieQgqoCxP",
+      "reason": "no CoinGecko USD reference price for this mint"
+    },
+    {
+      "symbol": "QLAUDIA",
+      "mint": "5EvEufqrXMHktjVvsZEG1RJPq13tTJvrxvCqRATgpump",
+      "reason": "no CoinGecko USD reference price for this mint"
+    },
+    {
+      "symbol": "RUMORS",
+      "mint": "CecmAEoQr9X2i9kktmEmzW1APyKVPtRmyQRaSZ5apump",
+      "reason": "no CoinGecko USD reference price for this mint"
+    },
+    {
+      "symbol": "ANT",
+      "mint": "ANTBTZQ1EUuTxUs3tfeampxdqTWPHmwyJmcWj4xoAyNe",
+      "reason": "no CoinGecko USD reference price for this mint"
+    },
+    {
+      "symbol": "AU79",
+      "mint": "BYyeTAELA223TymcGDiVnjbFWSubLwxNA3bRWvKRpMyM",
+      "reason": "no CoinGecko USD reference price for this mint"
+    },
+    {
+      "symbol": "UOF",
+      "mint": "h5KmmgwiiqyKFH6fgL4pis97SLvhBLy8LtaSy18pump",
+      "reason": "no CoinGecko USD reference price for this mint"
+    },
+    {
+      "symbol": "UOF",
+      "mint": "5BPAmv8KLQ3V4AAnB4utA9TCqqNkZKSdBcELV55xv4v6",
+      "reason": "no CoinGecko USD reference price for this mint"
+    },
+    {
+      "symbol": "梁杰财",
+      "mint": "4jTM3SzxdC6S41erPxzjbwSXaNQce8SdbMCC6UPhJ5Jd",
+      "reason": "no CoinGecko USD reference price for this mint"
+    },
+    {
+      "symbol": "ZETA",
+      "mint": "5Su4b7Jd7XcjmS9rS3efrQWjN2ZLx3q1oVNdHnFyHGum",
+      "reason": "no CoinGecko USD reference price for this mint"
+    },
+    {
+      "symbol": "CBUCKS",
+      "mint": "8sP8FtFNK8tTgAqGPSR5ay4gFK8qYx6d4UonNAY62ivN",
+      "reason": "no CoinGecko USD reference price for this mint"
+    },
+    {
+      "symbol": "fartball",
+      "mint": "DaHvxdJXoZBuuhA7NA4vqpREu7XJs74kqCyK7ri9nNE",
+      "reason": "no CoinGecko USD reference price for this mint"
+    },
+    {
+      "symbol": "ROBOT",
+      "mint": "GHWLHQPV3fgUzHBtGRNH43hoFby1YZSWoct8XvEpmfun",
+      "reason": "no CoinGecko USD reference price for this mint"
+    },
+    {
+      "symbol": "MemeCoin",
+      "mint": "As3NEBK9Sre8iHAjkGZzZXMS1gANVz258tzTm7hxt7Mi",
+      "reason": "no CoinGecko USD reference price for this mint"
+    },
+    {
+      "symbol": "BITPE",
+      "mint": "BFwpSShhqEhQpja57E8RieLpxEZ9NSwhgAbW6a4iffou",
+      "reason": "no CoinGecko USD reference price for this mint"
+    },
+    {
+      "symbol": "黄仁勋",
+      "mint": "FoYqZ53wBW4cnTHRYTPFavDTQ2NjHJMrzrWeqYaVEL35",
+      "reason": "no CoinGecko USD reference price for this mint"
+    },
+    {
+      "symbol": "TWO",
+      "mint": "14DA2SC5SfJLPgcrhFttANW3gyJzHE1smNm1eGYMHRhT",
+      "reason": "no CoinGecko USD reference price for this mint"
+    },
+    {
+      "symbol": "MOONCAT",
+      "mint": "D18F3wyXN39qHKYjtNf3bQoWcWHMUVV1ib8TYPxSqwVM",
+      "reason": "no CoinGecko USD reference price for this mint"
+    },
+    {
+      "symbol": "MR",
+      "mint": "3KhoMmPo2sdbAGUpdfCbBfhc1t7WJJmLKLMVxBxgfkK4",
+      "reason": "no CoinGecko USD reference price for this mint"
+    },
+    {
+      "symbol": "PINO",
+      "mint": "6d9fD5SxvN4DAG4SHQD8pebm8TM6XeSbYezPDjdapump",
+      "reason": "no CoinGecko USD reference price for this mint"
+    },
+    {
+      "symbol": "MOONCAT",
+      "mint": "DUSTYE5XciGs4w9b167SufQm6UKtKnxBtc4nbsYECAhc",
+      "reason": "no CoinGecko USD reference price for this mint"
+    },
+    {
+      "symbol": "MOONCAT",
+      "mint": "ELw78NyWh6LsHF5G5qkRbP8wcpirwABC13WViQiwni5H",
+      "reason": "no CoinGecko USD reference price for this mint"
+    },
+    {
+      "symbol": "AU79",
+      "mint": "7a9mB6zC1Prcdbrg1LJNZFN1njno5FHjKmwnLe1YHwGd",
+      "reason": "no CoinGecko USD reference price for this mint"
+    },
+    {
+      "symbol": "LBC",
+      "mint": "9ktfc4zxREZKWMBz6xYGkne7xPdpm3sx4MboiChsKAuo",
+      "reason": "no CoinGecko USD reference price for this mint"
+    },
+    {
+      "symbol": "LIANG",
+      "mint": "CLEc3KquLtVgaoSi8vDsEyMn4r1KqqY5aAuhk2pFMaj4",
+      "reason": "no CoinGecko USD reference price for this mint"
+    },
+    {
+      "symbol": "Speed",
+      "mint": "J3c91xr6kCBNmK9dUyVLv8kxy5jPxRnLNEJ3sWhsAEUK",
+      "reason": "no CoinGecko USD reference price for this mint"
+    },
+    {
+      "symbol": "STRN",
+      "mint": "H2GBJX3MoZ4XTh3gL4bj6Ejo9qFxtaESYnuamFbRQjK9",
+      "reason": "no CoinGecko USD reference price for this mint"
+    },
+    {
+      "symbol": "HATCAT",
+      "mint": "3gowStjb391uLe11WsZRMytePffUTCZS73hBgF2EoKsV",
+      "reason": "no CoinGecko USD reference price for this mint"
+    },
+    {
+      "symbol": "AU79",
+      "mint": "dzs7u3RWCYPg9d5qM9CaJsKso5c4nkKaT95P6Hspump",
+      "reason": "no CoinGecko USD reference price for this mint"
+    },
+    {
+      "symbol": "PEPE",
+      "mint": "PEPEqnuuCDbBC89p1u9vpnP1KQ2oj1xTcQBsjt9X55m",
+      "reason": "no CoinGecko USD reference price for this mint"
+    },
+    {
+      "symbol": "NIO",
+      "mint": "7SL2VnfYsChvog5oQY9Nmtqu1wceaMiQzWoqoLQpump",
+      "reason": "no CoinGecko USD reference price for this mint"
+    },
+    {
+      "symbol": "wNEAR",
+      "mint": "3ZLekZYq2qkZiSpnSvabjit34tUkjSwD1JFuW9as9wBG",
+      "reason": "no CoinGecko USD reference price for this mint"
+    },
+    {
+      "symbol": "SQQQ",
+      "mint": "SQQQAa3gUxgnqcEsdjPA4RQNQBgB97TnG2hJhk2WaGE",
+      "reason": "no CoinGecko USD reference price for this mint"
+    },
+    {
+      "symbol": "XMR",
+      "mint": "WXMRyRZhsa19ety5erZhHg4N3xj3EVN92u94422teJp",
+      "reason": "no CoinGecko USD reference price for this mint"
+    },
+    {
+      "symbol": "DOGE",
+      "mint": "DoGEV7LASBkQbibMc5k5vKnTZoMg423GpJ5QtJEGfm7R",
+      "reason": "no CoinGecko USD reference price for this mint"
+    },
+    {
+      "symbol": "AU79",
+      "mint": "H48h6c9er45UCrRhTwwjFCgXjTTVVYnZCXqQf5TYpump",
+      "reason": "no CoinGecko USD reference price for this mint"
+    },
+    {
+      "symbol": "OPENAI",
+      "mint": "PreweJYECqtQwBtpxHL171nL2K6umo692gTm7Q3rpgF",
+      "reason": "Token-2022 transfer fee 500 bps"
+    },
+    {
+      "symbol": "SI",
+      "mint": "DEW9dSN6QpWyNthphCpMmAbZP1Q4cEKR9xQXAri98WDP",
+      "reason": "Token-2022 transfer fee 100 bps"
+    },
+    {
+      "symbol": "ANTHROPIC",
+      "mint": "Pren1FvFX6J3E4kXhJuCiAD5aDmGEb7qJRncwA8Lkhw",
+      "reason": "Token-2022 transfer fee 500 bps"
+    },
+    {
+      "symbol": "ZCAT",
+      "mint": "HcRLc9VDgjLeK154xDawfb1dmVJ98DoSqcwTHGqiDeJR",
+      "reason": "Token-2022 transfer fee 300 bps"
+    },
+    {
+      "symbol": "TWO",
+      "mint": "AL1a3E6cn4gVM65vnuTAESiPwFKoTARJ4N6FWDKo8WtJ",
+      "reason": "no CoinGecko USD reference price for this mint"
+    },
+    {
+      "symbol": "MOONCAT",
+      "mint": "8Zp4zCut9cLEPs5RQivaJVPAvYX9JefaDjruf8iYNqAV",
+      "reason": "no CoinGecko USD reference price for this mint"
+    },
+    {
+      "symbol": "MANIFEST",
+      "mint": "3HP2yRsXPXKxh1h2Z9xYYLwnMABrLCzuUzAjtdka42CY",
+      "reason": "no CoinGecko USD reference price for this mint"
+    },
+    {
+      "symbol": "NEX Ai",
+      "mint": "FHPcyjYkm5b28BDD5YC43CynZwWvzN1oDRB3YhZma296",
+      "reason": "no CoinGecko USD reference price for this mint"
+    },
+    {
+      "symbol": "NEX Ai",
+      "mint": "G8Y5PwtHfLVCPq81CsLsHKyc3Q7iXDKBTLf4ZFF36zka",
+      "reason": "no CoinGecko USD reference price for this mint"
+    },
+    {
+      "symbol": "Elon's Cat",
+      "mint": "ATP6WENsz5geZqw53D1qbeJoYb4Tj3jYeoDsMmwxcUao",
+      "reason": "no CoinGecko USD reference price for this mint"
+    },
+    {
+      "symbol": "GIGLPRESS",
+      "mint": "JAVVbSq9jZ3tVmafiKsPYf3srC9SdmvTvWokfywnpump",
+      "reason": "no CoinGecko USD reference price for this mint"
+    },
+    {
+      "symbol": "selfiecat",
+      "mint": "JD3waMggLgmMnUwrmnFCu6MkDBQqdm681S5BcpRqgihF",
+      "reason": "no CoinGecko USD reference price for this mint"
+    },
+    {
+      "symbol": "SC",
+      "mint": "5QGYqA7qpn84GjxyRjWmF735q1aazpf9K7UiUP8SWUtQ",
+      "reason": "no CoinGecko USD reference price for this mint"
+    },
+    {
+      "symbol": "ZCAT",
+      "mint": "45vA6iFbAGYtgTJvLvBas9JZm4STYpvPxiydq19CVw3T",
+      "reason": "no CoinGecko USD reference price for this mint"
+    },
+    {
+      "symbol": "Spacecat",
+      "mint": "FTVmkTkkWoxDUJfgMdUZMGue64ys4ebVZ32Ay5qrUaVG",
+      "reason": "no CoinGecko USD reference price for this mint"
+    },
+    {
+      "symbol": "Spacecat",
+      "mint": "6MjFrkFxvgrjwaEZB6UooygZtGANHJbKDEe65m341qLg",
+      "reason": "no CoinGecko USD reference price for this mint"
+    },
+    {
+      "symbol": "ICE",
+      "mint": "CEQnejxG1FPzMS6UiLbcxNiMKrZM3x6GTZucpJoSeByy",
+      "reason": "no CoinGecko USD reference price for this mint"
+    },
+    {
+      "symbol": "CATE",
+      "mint": "CQQr2xiiM9FegXJVAJSEhT2MBQciDbRMcEEH2T3pmtXT",
+      "reason": "no CoinGecko USD reference price for this mint"
+    },
+    {
+      "symbol": "Punch",
+      "mint": "CfoqpH3ntZCk8kteJnzW85UcqsjJRgmdLHPxJLNSwntM",
+      "reason": "no CoinGecko USD reference price for this mint"
+    },
+    {
+      "symbol": "Punch",
+      "mint": "98jrhL7Rcat1wMn2xJqjR88KKngP1yT32QYgyn8mYV3z",
+      "reason": "no CoinGecko USD reference price for this mint"
+    },
+    {
+      "symbol": "LILBOO",
+      "mint": "yvFuZg14s8RND9rKXjfvhfSkHNd9fSfqZsTewXYpump",
+      "reason": "no CoinGecko USD reference price for this mint"
+    },
+    {
+      "symbol": "FAKEBEAR",
+      "mint": "UZakUPaWN8WmyZMyatweVMhBmzSMkGBKRm6oRTTpump",
+      "reason": "no CoinGecko USD reference price for this mint"
+    },
+    {
+      "symbol": "BITPE",
+      "mint": "3ym2xGoYufSjD2qp5h4tLtY3qGCEWXwbUZvhfD1VYgir",
+      "reason": "no CoinGecko USD reference price for this mint"
+    },
+    {
+      "symbol": "HOLD",
+      "mint": "F7PEDDHJHPUZF5Gt9wY9WYgG8Ytchqn8YxqMVoTjQEw9",
+      "reason": "no CoinGecko USD reference price for this mint"
+    },
+    {
+      "symbol": "VCITY",
+      "mint": "8QNXUAW9G1rBorufMdTRyJKerEovwa2nUgPpUbHkAA8Z",
+      "reason": "no CoinGecko USD reference price for this mint"
+    },
+    {
+      "symbol": "SC",
+      "mint": "3kcAdrVX847kUZSs2ygCEiFWjnfvzCXpq7FDxNU6g6da",
+      "reason": "no CoinGecko USD reference price for this mint"
+    },
+    {
+      "symbol": "QBTC",
+      "mint": "DpkWRdfYSM7jWPJhd1geCFKaFBYgSXoFhcgCkDnjqFvo",
+      "reason": "no CoinGecko USD reference price for this mint"
+    },
+    {
+      "symbol": "DOOMSDAY",
+      "mint": "zK42Ztz6TdFUgd1f7cULoJMduX2B91auZpFK7hvpump",
+      "reason": "no CoinGecko USD reference price for this mint"
+    },
+    {
+      "symbol": "Jesus",
+      "mint": "EKvJrBeqakV1TM3v1QekmBMz5U6kK9PYREnANoW3MaKh",
+      "reason": "no CoinGecko USD reference price for this mint"
+    },
+    {
+      "symbol": "XRP",
+      "mint": "iuLKBM29okJbq5cZ7v2NCAb4qigjchLbTvY2aSxC3Kq",
+      "reason": "no CoinGecko USD reference price for this mint"
+    },
+    {
+      "symbol": "ADA",
+      "mint": "7drtaKeCULdSWMYqMbLf2GkVSNPFGeXbUab7NrjifzjS",
+      "reason": "no CoinGecko USD reference price for this mint"
+    },
+    {
+      "symbol": "Capybara",
+      "mint": "B45mW9qMLagZjMt6n6SerHBizistio1hW42wygqxwhUF",
+      "reason": "no CoinGecko USD reference price for this mint"
+    },
+    {
+      "symbol": "UOF",
+      "mint": "G5DB4TysFCe2c3UVQrQfrtY5kP7DywZmbqE4FAwGpump",
+      "reason": "no CoinGecko USD reference price for this mint"
+    },
+    {
+      "symbol": "NBR",
+      "mint": "rqgDwbp1yoipKSekUqxYupe7XFLTZkRwRUXwJoSpump",
+      "reason": "no CoinGecko USD reference price for this mint"
+    },
+    {
+      "symbol": "UOF",
+      "mint": "e7BuSydP4LJPqmqCQ9pZvHymkU3fsC5X6ycWFtNpump",
+      "reason": "no CoinGecko USD reference price for this mint"
+    },
+    {
+      "symbol": "UOX",
+      "mint": "Qywos4P85urPFQkbaWyj1Mi3bw9FdHzpf1zNoQfpump",
+      "reason": "no CoinGecko USD reference price for this mint"
+    },
+    {
+      "symbol": "GROKTORA",
+      "mint": "2fg1RfbSjKP1UZFDXwq39HvxAVUPuLTChMBYn3tDpump",
+      "reason": "no CoinGecko USD reference price for this mint"
+    },
+    {
+      "symbol": "FODF",
+      "mint": "vnnsWdp2otPCqYc5MoZuNopN2K5Z7djQhi8CiPwpump",
+      "reason": "no CoinGecko USD reference price for this mint"
+    },
+    {
+      "symbol": "USOI",
+      "mint": "cJASFKWYo1MZ8DCh7r1YHRyu4HJ9n8VXamwWXfXpump",
+      "reason": "no CoinGecko USD reference price for this mint"
+    },
+    {
+      "symbol": "USPR",
+      "mint": "dzrLQhJ8qt8MAocmEEfWsF6dxuVW4BmnJkdBZc8pump",
+      "reason": "no CoinGecko USD reference price for this mint"
+    },
+    {
+      "symbol": "tSpaceX",
+      "mint": "TSPXcLV76s6V2zDiZQ18kBfcbnjaE2ZzNT3ga2Pd99v",
+      "reason": "Token-2022 transfer fee 20 bps"
+    },
+    {
+      "symbol": "NVDAx",
+      "mint": "Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh",
+      "reason": "already in the app or in the earlier candidate list (scripts/gates-result.json measured 0.0-0.9% premium); not re-quoted"
+    },
+    {
+      "symbol": "TSLAx",
+      "mint": "XsDoVfqeBukxuZHWhdvWHBhgEHjGNst4MLodqsJHzoB",
+      "reason": "already in the app or in the earlier candidate list (scripts/gates-result.json measured 0.0-0.9% premium); not re-quoted"
+    },
+    {
+      "symbol": "JUP",
+      "mint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+      "reason": "already in the app or in the earlier candidate list (scripts/gates-result.json measured 0.0-0.9% premium); not re-quoted"
+    },
+    {
+      "symbol": "SPYx",
+      "mint": "XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W",
+      "reason": "already in the app or in the earlier candidate list (scripts/gates-result.json measured 0.0-0.9% premium); not re-quoted"
+    },
+    {
+      "symbol": "GOOGLx",
+      "mint": "XsCPL9dNWBMvFtTmwcCA5v3xWPSMEBCszbQdiLLq6aN",
+      "reason": "already in the app or in the earlier candidate list (scripts/gates-result.json measured 0.0-0.9% premium); not re-quoted"
+    },
+    {
+      "symbol": "CRCLx",
+      "mint": "XsueG8BtpquVJX9LVLLEGuViXUungE6WmK5YZ3p3bd1",
+      "reason": "already in the app or in the earlier candidate list (scripts/gates-result.json measured 0.0-0.9% premium); not re-quoted"
+    },
+    {
+      "symbol": "QQQx",
+      "mint": "Xs8S1uUs1zvS2p7iwtsG3b6fkhpvmwz4GYU3gWAmWHZ",
+      "reason": "already in the app or in the earlier candidate list (scripts/gates-result.json measured 0.0-0.9% premium); not re-quoted"
+    },
+    {
+      "symbol": "MSTRx",
+      "mint": "XsP7xzNPvEHS1m6qfanPUGjNmdnmsLKEoNAnHjdxxyZ",
+      "reason": "already in the app or in the earlier candidate list (scripts/gates-result.json measured 0.0-0.9% premium); not re-quoted"
+    },
+    {
+      "symbol": "JTO",
+      "mint": "jtojtomepa8beP8AuQc6eXt5FriJwfFMwQx2v2f9mCL",
+      "reason": "already in the app or in the earlier candidate list (scripts/gates-result.json measured 0.0-0.9% premium); not re-quoted"
+    },
+    {
+      "symbol": "PYTH",
+      "mint": "HZ1JovNiVvGrGNiiYvEozEVgZ58xaU3RKwX8eACQBCt3",
+      "reason": "already in the app or in the earlier candidate list (scripts/gates-result.json measured 0.0-0.9% premium); not re-quoted"
+    },
+    {
+      "symbol": "AAPLx",
+      "mint": "XsbEhLAtcf6HdfpFZ5xEMdqW8nfAvcsP5bdudRLJzJp",
+      "reason": "already in the app or in the earlier candidate list (scripts/gates-result.json measured 0.0-0.9% premium); not re-quoted"
+    },
+    {
+      "symbol": "HOODx",
+      "mint": "XsvNBAYkrDRNhA7wPHQfX3ZUXZyZLdnCQDfHZ56bzpg",
+      "reason": "already in the app or in the earlier candidate list (scripts/gates-result.json measured 0.0-0.9% premium); not re-quoted"
+    },
+    {
+      "symbol": "Punch",
+      "mint": "NV2RYH954cTJ3ckFUpvfqaQXU4ARqqDH3562nFSpump",
+      "reason": "implausible $50 premium 487.8%: CoinGecko reference 0.0008694150787827038 vs top-pool price 0.004270191343233505 and Jupiter quote price 0.005110. Treated as a reference/price mismatch, not a real premium"
+    },
+    {
+      "symbol": "FOLD",
+      "mint": "E25hS13Q4vNntgEpP8wDdZqBLPU6HbueqMnSTjbepump",
+      "reason": "implausible $50 premium 41.0%: CoinGecko reference 0.0003250623801258363 vs top-pool price 0.0004520385728320867 and Jupiter quote price 0.0004584. Treated as a reference/price mismatch, not a real premium"
+    },
+    {
+      "symbol": "KLED",
+      "mint": "1zJX5gRnjLgmTpq5sVwkq69mNDQkCemqoasyjaPW6jm",
+      "reason": "$50 premium 1.29% but shortlist was capped at 17 tokens to stay inside the Jupiter call budget"
+    },
+    {
+      "symbol": "SID",
+      "mint": "5w3wVdJaESaJKyLmStM6Hv9UyUkmZ1b9DLQquAqqpump",
+      "reason": "$50 premium 1.08% but shortlist was capped at 17 tokens to stay inside the Jupiter call budget"
+    },
+    {
+      "symbol": "LC",
+      "mint": "43YakhC3TcSuTgSXnxFgw8uKL8VkuLuFa4M6Bninpump",
+      "reason": "$50 premium 0.93% but shortlist was capped at 17 tokens to stay inside the Jupiter call budget"
+    },
+    {
+      "symbol": "OPCAT",
+      "mint": "BJL6UgRceGFc5JVtX7EPrVQdCbertqNtyVdAFWyHETCH",
+      "reason": "$50 premium 0.81% but shortlist was capped at 17 tokens to stay inside the Jupiter call budget"
+    },
+    {
+      "symbol": "DJT",
+      "mint": "DJTu7vi8norVzdVAffgvb39VP7wjKeTsgaMBJrzfxvoF",
+      "reason": "$50 premium 0.81% but shortlist was capped at 17 tokens to stay inside the Jupiter call budget"
+    },
+    {
+      "symbol": "GMEx",
+      "mint": "Xsf9mBktVB9BSU5kf4nHxPq5hCBJ2j2ui3ecFGxPRGc",
+      "reason": "$50 premium 0.67% is below the 0.8% shortlist floor"
+    },
+    {
+      "symbol": "GRASS",
+      "mint": "Grass7B4RdKfBCjTKgSqnXkqjwiGvQyFbuSCUJr3XXjs",
+      "reason": "$50 premium 0.63% is below the 0.8% shortlist floor"
+    },
+    {
+      "symbol": "ORE",
+      "mint": "oreoU2P8bN6jkk3jbaiVxYnG1dCXcYxwhwyK9jSybcp",
+      "reason": "$50 premium 0.60% is below the 0.8% shortlist floor"
+    },
+    {
+      "symbol": "pippin",
+      "mint": "Dfh5DzRgSvvCFDoYc2ciTkMrbDfRKybA4SoFbPmApump",
+      "reason": "$50 premium 0.54% is below the 0.8% shortlist floor"
+    },
+    {
+      "symbol": "GP",
+      "mint": "31k88G5Mq7ptbRDf3AM13HAq6wRQHXHikR8hik7wPygk",
+      "reason": "$50 premium 0.41% is below the 0.8% shortlist floor"
+    },
+    {
+      "symbol": "CARDS",
+      "mint": "CARDSccUMFKoPRZxt5vt3ksUbxEFEcnZ3H2pd3dKxYjp",
+      "reason": "$50 premium 0.40% is below the 0.8% shortlist floor"
+    },
+    {
+      "symbol": "mihao",
+      "mint": "4CxjZyMNoF1p6eXHXHv1TWpS2X47CuUmLwtGe18spump",
+      "reason": "$50 premium 0.40% is below the 0.8% shortlist floor"
+    },
+    {
+      "symbol": "FUNNY",
+      "mint": "GVzhPxhxLNBvV7jQJBBa5RvzGexxm6PxcE2NGohLpump",
+      "reason": "$50 premium 0.36% is below the 0.8% shortlist floor"
+    },
+    {
+      "symbol": "METAx",
+      "mint": "Xsa62P5mvPszXL1krVUnU5ar38bBSVcWAB6fmPCo5Zu",
+      "reason": "$50 premium 0.35% is below the 0.8% shortlist floor"
+    },
+    {
+      "symbol": "BOT",
+      "mint": "BoTx8y9ynfdxf5ZjWtCoBVkff52qKA82ysaLU8ZM6d8T",
+      "reason": "$50 premium 0.34% is below the 0.8% shortlist floor"
+    },
+    {
+      "symbol": "BP",
+      "mint": "BPxxfRCXkUVhig4HS1Lh7kZqV6SPJhzfEk4x6fVBjPCy",
+      "reason": "$50 premium 0.31% is below the 0.8% shortlist floor"
+    },
+    {
+      "symbol": "AMZNx",
+      "mint": "Xs3eBt7uRfJX8QUs4suhyU8p2M6DoUDrJyWBa8LLZsg",
+      "reason": "$50 premium 0.31% is below the 0.8% shortlist floor"
+    },
+    {
+      "symbol": "SKR",
+      "mint": "SKRbvo6Gf7GondiT3BbTfuRDPqLWei4j2Qy2NPGZhW3",
+      "reason": "$50 premium 0.29% is below the 0.8% shortlist floor"
+    },
+    {
+      "symbol": "TROLL",
+      "mint": "5UUH9RTDiSpq6HKS6bp4NdU9PNJpXRXuiw6ShBTBhgH2",
+      "reason": "$50 premium 0.26% is below the 0.8% shortlist floor"
+    },
+    {
+      "symbol": "DBR",
+      "mint": "DBRiDgJAMsM95moTzJs7M9LnkGErpbv9v6CUR1DXnUu5",
+      "reason": "$50 premium 0.25% is below the 0.8% shortlist floor"
+    },
+    {
+      "symbol": "META",
+      "mint": "METAaH6MMZZgy2CTEJq3QdNi7AFVTV3NxHFBfFgLEDd",
+      "reason": "$50 premium 0.24% is below the 0.8% shortlist floor"
+    },
+    {
+      "symbol": "SKHY",
+      "mint": "SKHYhSjuRWHgikq8eRKbtBbpABgJSkd7ytQV14i9EQ3",
+      "reason": "$50 premium 0.18% is below the 0.8% shortlist floor"
+    },
+    {
+      "symbol": "MU",
+      "mint": "MUxEsUKSMACyw5fZf68wxf5FLnZVhtU9CwH8uNNGay1",
+      "reason": "$50 premium 0.17% is below the 0.8% shortlist floor"
+    },
+    {
+      "symbol": "AMC",
+      "mint": "AMC1qwR9KhiyrQBRPrxnfo4JfMeMZqEBvt5tgTytNNoc",
+      "reason": "$50 premium 0.17% is below the 0.8% shortlist floor"
+    },
+    {
+      "symbol": "ONYC",
+      "mint": "5Y8NV33Vv7WbnLfq3zBcKSdYPrk7g2KoiQoe7M2tcxp5",
+      "reason": "$50 premium 0.16% is below the 0.8% shortlist floor"
+    },
+    {
+      "symbol": "SPY",
+      "mint": "SPYBo66VJPFjh1pXMb9Le53kDYWTK1zzYVDeVRWtsbi",
+      "reason": "$50 premium 0.13% is below the 0.8% shortlist floor"
+    },
+    {
+      "symbol": "TTWO",
+      "mint": "TTWofwAge91oFhZs7kpQdyrVRkmevgM88xijGvQFbKo",
+      "reason": "$50 premium 0.12% is below the 0.8% shortlist floor"
+    },
+    {
+      "symbol": "ORCA",
+      "mint": "orcaEKTdK7LKz57vaAYr9QeNsVEPfiu6QeMU1kektZE",
+      "reason": "$50 premium 0.12% is below the 0.8% shortlist floor"
+    },
+    {
+      "symbol": "MPLX",
+      "mint": "METAewgxyPbgwsseH8T16a39CQ5VyVxZi9zXiDPY18m",
+      "reason": "$50 premium 0.12% is below the 0.8% shortlist floor"
+    },
+    {
+      "symbol": "TSLA",
+      "mint": "TSLAqBbv4CNCnzWFeB7LmydAyEiNMJtve7DYKLpdK4S",
+      "reason": "$50 premium 0.11% is below the 0.8% shortlist floor"
+    },
+    {
+      "symbol": "Pois",
+      "mint": "CM65K38bqGePYkNQBjGRRDYMhyxgh9xTQg2HPQTFpump",
+      "reason": "$50 premium 0.10% is below the 0.8% shortlist floor"
+    },
+    {
+      "symbol": "neet",
+      "mint": "Ce2gx9KGXJ6C9Mp5b5x1sn9Mg87JwEbrQby4Zqo3pump",
+      "reason": "$50 premium 0.09% is below the 0.8% shortlist floor"
+    },
+    {
+      "symbol": "FRONTIER",
+      "mint": "58QyXQ1UDgHh64EiTsCeevVM9cLPqBDNf3qZE6EdfUhZ",
+      "reason": "$50 premium 0.09% is below the 0.8% shortlist floor"
+    },
+    {
+      "symbol": "SPCXx",
+      "mint": "Xs3oZwbHvqis4NYcf4YKWmEia2eC84wSiVrcYcTqpH8",
+      "reason": "$50 premium 0.09% is below the 0.8% shortlist floor"
+    },
+    {
+      "symbol": "CASH",
+      "mint": "CASHx9KJUStyftLFWGvEVf59SGeG9sh5FfcnZMVPCASH",
+      "reason": "$50 premium 0.08% is below the 0.8% shortlist floor"
+    },
+    {
+      "symbol": "SPCX",
+      "mint": "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb",
+      "reason": "$50 premium 0.07% is below the 0.8% shortlist floor"
+    },
+    {
+      "symbol": "GLDx",
+      "mint": "Xsv9hRk1z5ystj9MhnA7Lq4vjSsLwzL2nxrwmwtD3re",
+      "reason": "$50 premium 0.06% is below the 0.8% shortlist floor"
+    },
+    {
+      "symbol": "EURC",
+      "mint": "HzwqbKZw8HxMN6bF2yFZNrht3c2iXXzpKcFu7uBEDKtr",
+      "reason": "$50 premium 0.05% is below the 0.8% shortlist floor"
+    },
+    {
+      "symbol": "XAUt0",
+      "mint": "AymATz4TCL9sWNEEV9Kvyz45CHVhDZ6kUgjTJPzLpU9P",
+      "reason": "$50 premium 0.04% is below the 0.8% shortlist floor"
+    },
+    {
+      "symbol": "PAXG",
+      "mint": "5GgRAEmv8ZxF2PR5hY72Qs5x1bnQ6UK2RbTPoqJ3wSwW",
+      "reason": "$50 premium 0.02% is below the 0.8% shortlist floor"
+    },
+    {
+      "symbol": "USDG",
+      "mint": "2u1tszSeqZ3qBWF3uNGPFc8TzMk2tdiwknnRMWGWjGWH",
+      "reason": "$50 premium 0.01% is below the 0.8% shortlist floor"
+    },
+    {
+      "symbol": "BIRB",
+      "mint": "G7vQWurMkMMm2dU3iZpXYFTHT9Biio4F4gZCrwFpKNwG",
+      "reason": "$50 premium -0.00% is below the 0.8% shortlist floor"
+    },
+    {
+      "symbol": "USD1",
+      "mint": "USD1ttGY1N17NEEHLmELoaybftRBUSErhqYiQzvEmuB",
+      "reason": "$50 premium -0.00% is below the 0.8% shortlist floor"
+    },
+    {
+      "symbol": "CATE",
+      "mint": "Ai66LHZG9MCzg1WKdawwqduVAXpNDUuV8M3uyq5ppump",
+      "reason": "$50 premium -0.01% is below the 0.8% shortlist floor"
+    },
+    {
+      "symbol": "MET",
+      "mint": "METvsvVRapdj9cFLzq4Tr43xK4tAjQfwX76z3n6mWQL",
+      "reason": "$50 premium -0.01% is below the 0.8% shortlist floor"
+    },
+    {
+      "symbol": "RIV",
+      "mint": "2bpT3ksMdwdZ6DuHyq3FDUr7HDwvZ5DRZoT1fUPALJaH",
+      "reason": "$50 premium -0.01% is below the 0.8% shortlist floor"
+    },
+    {
+      "symbol": "xSOL",
+      "mint": "4sWNB8zGWHkh6UnmwiEtzNxL4XrN7uK9tosbESbJFfVs",
+      "reason": "$50 premium -0.03% is below the 0.8% shortlist floor"
+    },
+    {
+      "symbol": "NVDA",
+      "mint": "NVDAVuiB7hwd3m5Wa1JuHNovPaPG6BH1QNztbKFxNjv",
+      "reason": "$50 premium -0.03% is below the 0.8% shortlist floor"
+    },
+    {
+      "symbol": "AMD",
+      "mint": "AMD8XwJXgQ9WV45Wyj9yFLejxzf2J6VM1PJY8bJEjeES",
+      "reason": "$50 premium -0.04% is below the 0.8% shortlist floor"
+    },
+    {
+      "symbol": "PENGU",
+      "mint": "2zMMhcVQEXDtdE6vsFS7S7D5oUodfJHE8vd1gnBouauv",
+      "reason": "$50 premium -0.10% is below the 0.8% shortlist floor"
+    },
+    {
+      "symbol": "KMNO",
+      "mint": "KMNo3nJsBXfcpJTVhZcXLW7RmTwTt4GVFE7suUBo9sS",
+      "reason": "$50 premium -0.12% is below the 0.8% shortlist floor"
+    },
+    {
+      "symbol": "RAY",
+      "mint": "4k3Dyjzvzp8eMZWUXbBCjEvwSkkk59S5iCNLY3QrkX6R",
+      "reason": "$50 premium -0.12% is below the 0.8% shortlist floor"
+    },
+    {
+      "symbol": "PUMP",
+      "mint": "pumpCmXqMfrsAkQ5r49WcJnRayYRqmXz6ae8H7H9Dfn",
+      "reason": "$50 premium -0.16% is below the 0.8% shortlist floor"
+    },
+    {
+      "symbol": "cbBTC",
+      "mint": "cbbtcf3aa214zXHbiAZQwf4122FBYbraNdFqgw4iMij",
+      "reason": "$50 premium -0.17% is below the 0.8% shortlist floor"
+    },
+    {
+      "symbol": "WBTC",
+      "mint": "3NZ9JMVBmGAqocybic2c7LQCJScmgsAZ6vQqTDzcqmJh",
+      "reason": "$50 premium -0.25% is below the 0.8% shortlist floor"
+    },
+    {
+      "symbol": "ZETA",
+      "mint": "BdpN5F9DQwm3rFbzT3xJiCLeUbjQHUphLCKEKfYPtnaK",
+      "reason": "$50 premium -0.27% is below the 0.8% shortlist floor"
+    },
+    {
+      "symbol": "Ban",
+      "mint": "9PR7nCP9DpcUotnDPVLUBUZKu5WAYkwrCUx9wDnSpump",
+      "reason": "$50 premium -0.30% is below the 0.8% shortlist floor"
+    },
+    {
+      "symbol": "STONK",
+      "mint": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+      "reason": "$50 premium -0.30% is below the 0.8% shortlist floor"
+    },
+    {
+      "symbol": "wXRP",
+      "mint": "6UpQcMAb5xMzxc7ZfPaVMgx3KqsvKZdT5U718BzD5We2",
+      "reason": "$50 premium -0.31% is below the 0.8% shortlist floor"
+    },
+    {
+      "symbol": "HYPE",
+      "mint": "98sMhvDwXj1RQi5c5Mndm3vPe9cBqPrbLaufMXFNMh5g",
+      "reason": "$50 premium -0.31% is below the 0.8% shortlist floor"
+    },
+    {
+      "symbol": "USELESS",
+      "mint": "Dz9mQ9NzkBcCsuGPFJ3r1bS4wgqKMHBPiVuniW8Mbonk",
+      "reason": "$50 premium -0.33% is below the 0.8% shortlist floor"
+    },
+    {
+      "symbol": "JLP",
+      "mint": "27G8MtK7VtTcCHkpASjSDdkWWYfoqT6ggEuKidVJidD4",
+      "reason": "$50 premium -0.35% is below the 0.8% shortlist floor"
+    },
+    {
+      "symbol": "SPX",
+      "mint": "J3NKxxXZcnNiMjKw9hYb2K4LUxgwB6t1FtPtQVsv3KFr",
+      "reason": "$50 premium -0.46% is below the 0.8% shortlist floor"
+    },
+    {
+      "symbol": "DRAM",
+      "mint": "DRAMjSWR7HRfJKjRkvQWYL2bcaejaVhuxEcjf4pAY4Cw",
+      "reason": "$50 premium -0.49% is below the 0.8% shortlist floor"
+    },
+    {
+      "symbol": "ZEC",
+      "mint": "A7bdiYdS5GjqGFtxf17ppRHtDKPkkRqbKtR27dxvQXaS",
+      "reason": "$50 premium -0.51% is below the 0.8% shortlist floor"
+    },
+    {
+      "symbol": "STRK",
+      "mint": "HsRpHQn6VbyMs5b5j5SV6xQ2VvpvvCCzu19GjytVSCoz",
+      "reason": "$50 premium -0.62% is below the 0.8% shortlist floor"
+    },
+    {
+      "symbol": "JupSOL",
+      "mint": "jupSoLaHXQiZZTSfEWMTRRgpnyFm8f6sZdosWBjx93v",
+      "reason": "$50 premium -0.70% is below the 0.8% shortlist floor"
+    },
+    {
+      "symbol": "1WIN",
+      "mint": "FjPKUGnF5zBpdEv18gT8FJCtxh3MKrFkoeYekgYr1win",
+      "reason": "$50 premium -1.30% is below the 0.8% shortlist floor"
+    },
+    {
+      "symbol": "ACT",
+      "mint": "GJAFwWjJ3vnTsrQVabjBVK2TYB1YtRCQXRDfDgUnpump",
+      "reason": "$50 premium -2.03% is below the 0.8% shortlist floor"
+    },
+    {
+      "symbol": "ANSEM",
+      "mint": "9cRCn9rGT8V2imeM2BaKs13yhMEais3ruM3rPvTGpump",
+      "reason": "$50 premium -2.10% is below the 0.8% shortlist floor"
+    },
+    {
+      "symbol": "CLAUDIA",
+      "mint": "2j5SaS7xy776qCBpyPQbZjyQSAtKiFgrwjfErthnW2ZM",
+      "reason": "$50 premium -2.12% is below the 0.8% shortlist floor"
+    },
+    {
+      "symbol": "TWO",
+      "mint": "7jHGjfwer6d7eMjvPuHJdxpRxsQk7TDZ7BxVyHEFpump",
+      "reason": "$50 premium -3.18% is below the 0.8% shortlist floor"
+    },
+    {
+      "symbol": "FIGHT",
+      "mint": "8f62NyJGo7He5uWeveTA2JJQf4xzf8aqxkmzxRQ3mxfU",
+      "reason": "inconsistent price data: $50 quotes 17.5/15.9/15.9% over CoinGecko reference, $25 quote 0.17%, $100 27.9%, $250 54.1%; last quote is 34% above the top pool price (0.03308623336) while the reference is 15% off the pool; routes differ by size (Flint vs OKX DEX Router). Not a clean premium, so excluded"
+    },
+    {
+      "symbol": "Poppy",
+      "mint": "6SjiDj8z9BrMdUCiYAYbJ4pqGM2ofpgWpKd8fuTG1qu8",
+      "reason": "unstable premium: $50 samples 26.75/18.65/19.95% (spread 8.10 pp, limit max(1.5 pp, 25% of median))"
+    },
+    {
+      "symbol": "ETCHY",
+      "mint": "GM8EysYT8NRSsoULdeYShbRsUdhoUoiB9EN4eW3YETCH",
+      "reason": "median $50 premium 0.68% is below the 0.8% floor (samples -2.92/0.68/2.53%)"
+    },
+    {
+      "symbol": "LAURA",
+      "mint": "CEiGQGYpAtgP6X6RSusNg17UBEAYgWBnzsNegLyTETCH",
+      "reason": "unstable premium: $50 samples 7.44/1.73/3.23% (spread 5.72 pp, limit max(1.5 pp, 25% of median))"
+    },
+    {
+      "symbol": "TripleT",
+      "mint": "J8PSdNP3QewKq2Z1JJJFDMaqF7KcaiJhR7gbr5KZpump",
+      "reason": "median $50 premium 0.31% is below the 0.8% floor (samples 0.31/0.28/0.82%)"
+    },
+    {
+      "symbol": "AgenC",
+      "mint": "5yC9BM8KUsJTPbWPLfA2N8qH1s9V8DQ3Vcw1G6Jdpump",
+      "reason": "unstable premium: $50 samples -0.78/2.05/2.84% (spread 3.62 pp, limit max(1.5 pp, 25% of median))"
+    },
+    {
+      "symbol": "RBLX",
+      "mint": "RBLXDGRD64AtRamHMFVcjqne3Ar7NLWtFtYNtsrf1cE",
+      "reason": "median $50 premium 0.78% is below the 0.8% floor (samples 0.77/0.78/0.78%)"
+    },
+    {
+      "symbol": "JOB",
+      "mint": "9Pq7aLAbhDG2tTnS22cm6kuysZVcZpLFE368HWuypump",
+      "reason": "unstable premium: $50 samples 2.09/2.03/-0.75% (spread 2.83 pp, limit max(1.5 pp, 25% of median))"
+    },
+    {
+      "symbol": "MCDx",
+      "mint": "XsqE9cRRpzxcGKDXj1BJ7Xmg4GRhZoyY1KpmGSxAWT2",
+      "reason": "median $50 premium 0.62% is below the 0.8% floor (samples 0.62/0.67/0.48%)"
+    },
+    {
+      "symbol": "MSFTx",
+      "mint": "XspzcW1PRtgf6Wj92HCiZdjzKCyFekVD8P5Ueh3dRMX",
+      "reason": "median $50 premium 0.77% is below the 0.8% floor (samples 0.80/0.77/0.77%)"
+    },
+    {
+      "symbol": "QEPE",
+      "mint": "A5uLjxNRJEJeR7gUGYGJJePXkFC6Wijq7neJnh3s5AaL",
+      "reason": "median $50 premium -5.19% is below the 0.8% floor (samples -5.19/-5.34/6.25%)"
+    }
+  ],
+  "triggerV2Failures": []
+}

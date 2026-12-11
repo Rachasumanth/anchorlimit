@@ -36,7 +36,8 @@ test('global upstream budget caps calls across all callers', () => {
   assert.equal(upstreamAllowed('coingecko', t + 61_000, 3), true, 'window slides');
 });
 
-const ENV = { COINGECKO_API_KEY: 'x', JUPITER_API_KEY: 'y', ALLOWED_WEB_ORIGINS: '', QUOTE_GAP_MS: '0' };
+// Scheduler limits are lifted here so the 300-call budget test is not paced; scheduler.test.mjs covers the real limits.
+const ENV = { COINGECKO_API_KEY: 'x', JUPITER_API_KEY: 'y', ALLOWED_WEB_ORIGINS: '', QUOTE_GAP_MS: '0', JUP_WINDOW_MAX: '100000', JUP_QUOTE_MAX: '100000', JUP_TRIGGER_HOLD_MS: '0' };
 const MINT = 'XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W';
 const ctx = { waitUntil() {} };
 const call = (path, ip, init) => worker.fetch(new Request(`http://x${path}`, { ...init, headers: { 'cf-connecting-ip': ip, ...(init?.headers || {}) } }), ENV, ctx);
@@ -74,7 +75,7 @@ test('server.mjs rate-limits on the right-most X-Forwarded-For entry (spoofed le
   const port = 18000 + Math.floor(Math.random() * 1000);
   const child = spawn(process.execPath, ['server.mjs'], {
     cwd: new URL('..', import.meta.url).pathname,
-    env: { PATH: process.env.PATH, PORT: String(port), COINGECKO_API_KEY: 'x', JUPITER_API_KEY: 'y' },
+    env: { PATH: process.env.PATH, PORT: String(port), COINGECKO_API_KEY: 'x', JUPITER_API_KEY: 'y', WARM_USD: '0' },
     stdio: ['ignore', 'pipe', 'inherit'],
   });
   try {
@@ -102,7 +103,7 @@ test('quotes are paced one start per gap, and a flagged stale quote is served wh
       ? new Response('{}', { status: 429 })
       : new Response(JSON.stringify({ outAmount: '7000000', priceImpactPct: '0' }), { status: 200 });
   };
-  const paced = { ...ENV, QUOTE_GAP_MS: '60' };
+  const paced = { ...ENV, QUOTE_GAP_MS: '60' }; // gap only; window limits stay lifted
   const callPaced = (path, ip) => worker.fetch(new Request(`http://x${path}`, { headers: { 'cf-connecting-ip': ip } }), paced, ctx);
   try {
     const res = await Promise.all([11, 12, 13, 14, 15].map((u, i) => callPaced(`/v1/quote?mint=${MINT}&usd=${u}`, `9.9.9.${i}`)));

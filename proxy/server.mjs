@@ -29,13 +29,20 @@ const env = {
   JUPITER_API_KEY: process.env.JUPITER_API_KEY,
   ALLOWED_WEB_ORIGINS: process.env.ALLOWED_WEB_ORIGINS || 'http://localhost:8081,http://localhost:19006',
 };
+// Optional scheduler overrides (see src/scheduler.js): QUOTE_GAP_MS, JUP_WINDOW_MS, JUP_WINDOW_MAX, JUP_QUOTE_MAX, ...
+for (const k of ['QUOTE_GAP_MS', 'JUP_WINDOW_MS', 'JUP_WINDOW_MAX', 'JUP_QUOTE_MAX', 'JUP_TRIGGER_HOLD_MS', 'JUP_TRIGGER_MAX_HOLD_MS', 'JUP_MAX_QUEUE_MS']) if (process.env[k]) env[k] = process.env[k];
 if (!env.COINGECKO_API_KEY || !env.JUPITER_API_KEY) {
   console.error('COINGECKO_API_KEY and JUPITER_API_KEY must be set');
   process.exit(1);
 }
 const PORT = Number(process.env.PORT || 8787);
 const WARM_USD = Number(process.env.WARM_USD ?? 50);
-const WARM_EVERY_MS = Number(process.env.WARM_EVERY_MS ?? 25_000);
+// Minimum time between the START of two quote warm passes (a pass starts when the previous one has finished, but not sooner).
+const WARM_EVERY_MS = Number(process.env.WARM_EVERY_MS ?? 40_000);
+// Cache lifetime of warmed default-size quotes. Ad-hoc sizes keep the 30 s TTL set in src/index.js.
+const WARM_TTL_S = Number(process.env.WARM_TTL_S ?? 60);
+const MARKET_WARM_EVERY_MS = Number(process.env.MARKET_WARM_EVERY_MS ?? 20_000);
+const MARKET_TTL_S = 300;
 const HOST = process.env.HOST || '127.0.0.1';
 const MAX_BODY = 64 * 1024;
 
@@ -69,18 +76,9 @@ http
   })
   .listen(PORT, HOST, () => console.log(`anchorlimit-proxy listening on ${HOST}:${PORT}`));
 
-// Keep the home screen's default-size quotes warm. Jupiter allows about one request per second on this key, so a cold
-// 12-asset screen would take ~12 s to fill. Requests go through the same handler (cache, pacing, budgets) as clients.
+// Cache warmers: quotes at the default size and /v1/market for every asset. Timing rationale is in warmer.mjs.
 if (WARM_USD > 0) {
   const { default: assets } = await import('./assets.json', { with: { type: 'json' } });
-  const warm = async () => {
-    for (const a of assets) {
-      try {
-        const r = await worker.fetch(new Request(`http://localhost/v1/quote?mint=${a.mint}&usd=${WARM_USD}`, { headers: { 'cf-connecting-ip': 'warmer' } }), env, { waitUntil: (p) => p.catch?.(() => {}), bypassCache: true });
-        await r.arrayBuffer();
-      } catch {}
-    }
-  };
-  setTimeout(warm, 1500);
-  setInterval(warm, WARM_EVERY_MS).unref?.();
+  const { startWarmers } = await import('./warmer.mjs');
+  startWarmers({ worker, env, assets, warmUsd: WARM_USD, everyMs: WARM_EVERY_MS, ttlS: WARM_TTL_S, marketEveryMs: MARKET_WARM_EVERY_MS, marketTtlS: MARKET_TTL_S });
 }

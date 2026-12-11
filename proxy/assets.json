@@ -56,31 +56,45 @@
   "kind": "stock"
  },
  {
-  "symbol": "JUP",
-  "name": "Jupiter",
-  "mint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+  "symbol": "AVGOx",
+  "name": "Broadcom",
+  "mint": "XsgSaSvNSqLTtFuyWPBhK9196Xb9Bbdyjj4fH3cPJGo",
+  "decimals": 8,
+  "kind": "stock"
+ },
+ {
+  "symbol": "CBUCKS",
+  "name": "Cartoon Money",
+  "mint": "DtcicPCKTKeAh7TDEzTym3hXeoHAoMiBdYJhMYxZpump",
   "decimals": 6,
   "kind": "spl"
  },
  {
-  "symbol": "BONK",
-  "name": "Bonk",
-  "mint": "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263",
-  "decimals": 5,
-  "kind": "spl"
- },
- {
-  "symbol": "WIF",
-  "name": "dogwifhat",
-  "mint": "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm",
+  "symbol": "OpiumBird",
+  "name": "Opium Bird",
+  "mint": "HmCxqpgxaQng3A73F7vLgJjc9sr6ACFt8CEJwWY2hMGR",
   "decimals": 6,
   "kind": "spl"
  },
  {
-  "symbol": "JTO",
-  "name": "Jito",
-  "mint": "jtojtomepa8beP8AuQc6eXt5FriJwfFMwQx2v2f9mCL",
+  "symbol": "XMAS",
+  "name": "XMAS",
+  "mint": "4jfRNGVvZCCe98hWLPtizGxMAGrCDCVgLzdBHgM2pump",
+  "decimals": 6,
+  "kind": "spl"
+ },
+ {
+  "symbol": "AU79",
+  "name": "AU79",
+  "mint": "AT13ipG8K4HDyEJm3H1ZVQV2Bw8sihewoLQReSMsYo3o",
   "decimals": 9,
+  "kind": "spl"
+ },
+ {
+  "symbol": "YZY",
+  "name": "YZY",
+  "mint": "DrZ26cKJDksVRWib3DVVsjo9eeXccc7hKhDJviiYEEZY",
+  "decimals": 6,
   "kind": "spl"
  }
 ]
