@@ -40,6 +40,7 @@ export default function Home() {
         <View style={{ gap: 6 }}>
           <Button title={address ? short(address) : 'Connect'} kind="ghost" busy={busy} onPress={address ? () => router.push('/orders') : onConnect} style={{ minHeight: 40 }} />
           {address ? <Button title="Orders" kind="ghost" onPress={() => router.push('/orders')} style={{ minHeight: 36 }} /> : null}
+          <Button title="Alerts" kind="ghost" onPress={() => router.push('/alerts')} style={{ minHeight: 36 }} />
         </View>
       </View>
 

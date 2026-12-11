@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { anchorComparison, checkOrder, offsetFromTrigger, parseDecimal, spreadPenalty, triggerPriceFromOffset, usdcBaseUnits } from './math'
+import { anchorComparison, anchorSavings, checkOrder, offsetFromTrigger, parseDecimal, spreadPenalty, triggerPriceFromOffset, usdcBaseUnits } from './math'
 
 describe('math', () => {
+  it('computes what a fill at the trigger saves versus buying now', () => {
+    const r = anchorSavings(100, 100.5, 100, 100.2)
+    expect(r.extraTokens).toBeCloseTo(1 - 100 / 100.5, 6)
+    expect(r.extraPct).toBeCloseTo(0.5, 6)
+    expect(r.extraUsdAtRef).toBeCloseTo(r.extraTokens * 100.2, 6)
+  })
   it('computes trigger from reference and offset', () => {
     expect(triggerPriceFromOffset(245.1, 0.4)).toBeCloseTo(244.1196, 4)
     expect(offsetFromTrigger(245.1, 244.1196)).toBeCloseTo(0.4, 4)

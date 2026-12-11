@@ -33,7 +33,7 @@ describe('txguard', () => {
   })
 })
 
-import { base58Encode } from './trigger'
+import { base58Encode } from './base58'
 describe('base58Encode', () => {
   it('matches known vectors', () => {
     expect(base58Encode(new Uint8Array([0, 0, 1]))).toBe('112')

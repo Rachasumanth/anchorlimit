@@ -1,5 +1,7 @@
 import { Stack } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
+import '@/lib/background'
+import { AlertsRunner } from '@/components/alerts-runner'
 import { WalletProvider } from '@/components/wallet-context'
 import { c } from '@/lib/theme'
 
@@ -10,7 +12,9 @@ export default function RootLayout() {
         <Stack.Screen name="index" options={{ headerShown: false }} />
         <Stack.Screen name="asset/[mint]" options={{ title: 'Place anchored order' }} />
         <Stack.Screen name="orders" options={{ title: 'Your orders' }} />
+        <Stack.Screen name="alerts" options={{ title: 'Alerts' }} />
       </Stack>
+      <AlertsRunner />
       <StatusBar style="light" />
     </WalletProvider>
   )

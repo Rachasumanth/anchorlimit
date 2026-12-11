@@ -27,6 +27,12 @@ export function anchorComparison(usd: number, execPrice: number, trigger: number
   }
 }
 
+/** What a fill at the trigger saves versus buying now: extra tokens, valued at the CoinGecko reference. */
+export function anchorSavings(usd: number, execPrice: number, trigger: number, reference: number) {
+  const extraTokens = usd / trigger - usd / execPrice
+  return { extraTokens, extraUsdAtRef: extraTokens * reference, extraPct: (execPrice / trigger - 1) * 100 }
+}
+
 export type OrderCheckInput = {
   usd: number
   offsetPct: number

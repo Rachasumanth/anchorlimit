@@ -4,6 +4,8 @@ import { fromB64, toB64 } from './bytes'
 import { assertSafeDeposit, assertSafeWithdrawal } from './txguard'
 import { usdcBaseUnits } from './math'
 import { walletSignMessage, walletSignTransaction } from './wallet'
+import { saveRefreshToken } from './alerts'
+import { base58Encode } from './base58'
 
 type Session = { address: string; access: string; refresh: string | null; expiresAt: number }
 let session: Session | null = null
@@ -14,26 +16,7 @@ export const clearSession = () => {
   inflight = null
 }
 
-// Signatures are 64 bytes, so kit's 32-byte address codec cannot encode them.
-const ALPHABET = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz'
-export function base58Encode(bytes: Uint8Array): string {
-  let zeros = 0
-  while (zeros < bytes.length && bytes[zeros] === 0) zeros++
-  const digits: number[] = []
-  for (let i = zeros; i < bytes.length; i++) {
-    let carry = bytes[i]
-    for (let j = 0; j < digits.length; j++) {
-      carry += digits[j] << 8
-      digits[j] = carry % 58
-      carry = (carry / 58) | 0
-    }
-    while (carry > 0) {
-      digits.push(carry % 58)
-      carry = (carry / 58) | 0
-    }
-  }
-  return '1'.repeat(zeros) + digits.reverse().map((d) => ALPHABET[d]).join('')
-}
+export { base58Encode }
 type Tokens = { accessToken: string; refreshToken?: string; expiresAt: string }
 
 async function login(address: string): Promise<string> {
@@ -49,6 +32,7 @@ async function login(address: string): Promise<string> {
     body: JSON.stringify({ type: 'message', walletPubkey: address, signature: base58Encode(sig), authMode: 'access_refresh' }),
   })
   session = { address, access: t.accessToken, refresh: t.refreshToken ?? null, expiresAt: Date.parse(t.expiresAt) }
+  void saveRefreshToken(address, session.refresh)
   return session.access
 }
 
@@ -59,7 +43,8 @@ async function ensure(address: string, force = false): Promise<string> {
       if (session && session.address === address && session.refresh) {
         try {
           const t = await http<Tokens>('/v1/trigger/auth/refresh', { method: 'POST', body: JSON.stringify({ refreshToken: session.refresh }) })
-          session = { address, access: t.accessToken, refresh: t.refreshToken ?? null, expiresAt: Date.parse(t.expiresAt) }
+          session = { address, access: t.accessToken, refresh: t.refreshToken ?? session.refresh, expiresAt: Date.parse(t.expiresAt) }
+          void saveRefreshToken(address, session.refresh)
           return session.access
         } catch {
           session = null
@@ -89,8 +74,9 @@ async function getVault(address: string): Promise<Vault> {
   try {
     return await authed<Vault>(address, '/v1/trigger/vault')
   } catch (e) {
+    if (e instanceof ApiError && e.status === 404) return authed<Vault>(address, '/v1/trigger/vault/register')
     if (e instanceof ApiError && e.status === 409) return authed<Vault>(address, '/v1/trigger/vault')
-    return authed<Vault>(address, '/v1/trigger/vault/register')
+    throw e
   }
 }
 
@@ -107,23 +93,30 @@ export async function createOrder(i: CreateInput): Promise<{ id: string; txSigna
   const unsigned = fromB64(dep.transaction)
   await assertSafeDeposit(unsigned, { user: i.address, vault: vault.vaultPubkey, inputMint: USDC_MINT, outputMint: i.asset.mint, amountBaseUnits: amount })
   const signed = await walletSignTransaction(unsigned)
-  return authed(i.address, '/v1/trigger/orders/price', {
-    method: 'POST',
-    body: JSON.stringify({
-      orderType: 'single',
-      depositRequestId: dep.requestId,
-      depositSignedTx: toB64(signed),
-      userPubkey: i.address,
-      inputMint: USDC_MINT,
-      outputMint: i.asset.mint,
-      inputAmount: amount,
-      triggerMint: i.asset.mint,
-      triggerCondition: 'below',
-      triggerPriceUsd: i.triggerPriceUsd,
-      slippageBps: i.slippageBps,
-      expiresAt: i.expiresAt,
-    }),
-  })
+  try {
+    return await authed<{ id: string; txSignature: string; depositConfirmed: boolean }>(i.address, '/v1/trigger/orders/price', {
+      method: 'POST',
+      body: JSON.stringify({
+        orderType: 'single',
+        depositRequestId: dep.requestId,
+        depositSignedTx: toB64(signed),
+        userPubkey: i.address,
+        inputMint: USDC_MINT,
+        outputMint: i.asset.mint,
+        inputAmount: amount,
+        triggerMint: i.asset.mint,
+        triggerCondition: 'below',
+        triggerPriceUsd: i.triggerPriceUsd,
+        slippageBps: i.slippageBps,
+        expiresAt: i.expiresAt,
+      }),
+    })
+  } catch (e) {
+    // Jupiter answers 500 when it cannot confirm the deposit in time. The deposit may still land, so never retry blindly.
+    if (e instanceof ApiError && e.status === 500 && /deposit/i.test(e.message))
+      throw new Error('Deposit not confirmed yet. Do not place the order again. Open Your orders in a few minutes to check it, and check your wallet balance.')
+    throw e
+  }
 }
 
 export type OrderEvent = { type: string; timestamp: number; txSignature?: string; amount?: string; state?: string }

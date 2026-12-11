@@ -23,7 +23,7 @@ const STATE_LABEL: Record<string, string> = {
 }
 
 export default function Orders() {
-  const { address, connect } = useWallet()
+  const { address, connect, disconnect } = useWallet()
   const router = useRouter()
   const [tab, setTab] = useState<'active' | 'past'>('active')
   const [orders, setOrders] = useState<Order[] | null>(null)
@@ -67,6 +67,7 @@ export default function Orders() {
       {orders?.map((o) => <OrderCard key={o.id} o={o} address={address} onChanged={load} />)}
       {orders && orders.length === 0 && tab === 'active' ? <Button title="Browse assets" kind="ghost" onPress={() => router.replace('/')} /> : null}
       <Text style={text.dim}>Funds in open orders sit in your Jupiter-managed vault. Cancelling returns them to your wallet.</Text>
+      <Button title={`Disconnect wallet (${address.slice(0, 4)}…${address.slice(-4)})`} kind="ghost" onPress={async () => { await disconnect(); router.replace('/') }} />
       <Attribution />
     </ScrollView>
   )

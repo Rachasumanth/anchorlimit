@@ -21,7 +21,13 @@
         "android.permission.SYSTEM_ALERT_WINDOW"
       ],
       "predictiveBackGestureEnabled": false,
-      "package": "com.anchorlimit.app"
+      "package": "com.anchorlimit.app",
+      "versionCode": 1,
+      "permissions": [
+        "android.permission.POST_NOTIFICATIONS",
+        "android.permission.VIBRATE"
+      ],
+      "allowBackup": false
     },
     "web": {
       "output": "static",
@@ -41,19 +47,29 @@
         "expo-splash-screen",
         {
           "image": "./assets/images/splash-icon.png",
-          "imageWidth": 200,
+          "imageWidth": 180,
           "resizeMode": "contain",
-          "backgroundColor": "#ffffff",
+          "backgroundColor": "#0b0f14",
           "dark": {
-            "backgroundColor": "#000000"
+            "backgroundColor": "#0b0f14"
           }
         }
       ],
-      "expo-web-browser"
+      "expo-web-browser",
+      "expo-background-task",
+      "expo-secure-store",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/images/android-icon-monochrome.png",
+          "color": "#4cc9a6"
+        }
+      ]
     ],
     "experiments": {
       "reactCompiler": true,
       "typedRoutes": true
-    }
+    },
+    "description": "Anchor limit orders to CoinGecko fair value. See the spread you pay on Solana tokenized stocks and long-tail tokens, then sign a limit order with your wallet."
   }
 }

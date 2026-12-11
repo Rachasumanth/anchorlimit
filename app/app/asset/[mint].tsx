@@ -3,10 +3,11 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { KeyboardAvoidingView, Linking, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import { assetByMint } from '@/constants/assets'
 import { useWallet } from '@/components/wallet-context'
+import { AnchorSlider } from '@/components/anchor-slider'
 import { Attribution, Button, Card, Chip, Row, text } from '@/components/ui'
 import { getBalances, getQuote, getReferences, type Quote } from '@/lib/api'
 import { confirm, notify } from '@/lib/confirm'
-import { anchorComparison, checkOrder, fmtPct, fmtTokens, fmtUsd, MAX_OFFSET_PCT, MIN_OFFSET_PCT, MIN_ORDER_USD, parseDecimal, spreadPenalty, triggerPriceFromOffset } from '@/lib/math'
+import { anchorComparison, anchorSavings, checkOrder, fmtPct, fmtTokens, fmtUsd, MAX_OFFSET_PCT, MIN_OFFSET_PCT, MIN_ORDER_USD, parseDecimal, spreadPenalty, triggerPriceFromOffset } from '@/lib/math'
 import { c } from '@/lib/theme'
 import { createOrder } from '@/lib/trigger'
 import { useReferences } from '@/lib/useMarket'
@@ -64,17 +65,24 @@ export default function OrderScreen() {
   if (!asset) return <Text style={text.body}>Unknown asset.</Text>
   const pen = ref != null && exec != null ? spreadPenalty(usd, ref, exec) : null
   const cmp = exec != null && trigger != null ? anchorComparison(usd, exec, trigger) : null
+  const sav = exec != null && trigger != null && ref != null ? anchorSavings(usd, exec, trigger, ref) : null
 
   const place = async () => {
     try {
       setBusy(true)
       const wallet = address ?? (await connect())
+      // Check funds right before anything is signed. An unfunded deposit makes Jupiter wait and leave a stuck order.
+      const funds = await getBalances(wallet).catch(() => null)
+      if (!funds) throw new Error('Could not check your wallet balance. Check your connection and try again.')
+      setBal(funds)
+      if (funds.usdc < usd) throw new Error(`Your wallet holds ${funds.usdc.toFixed(2)} USDC, less than the ${fmtUsd(usd)} order. Add USDC or lower the amount.`)
+      if (funds.sol < 0.003) throw new Error(`Your wallet holds ${funds.sol.toFixed(4)} SOL. Add about 0.01 SOL to pay network fees.`)
       // Re-take the snapshot right before signing so the trigger is anchored to a fresh reference.
       const [fresh, q] = await Promise.all([getReferences(), getQuote(asset.mint, usd)])
       const r = fresh[asset.mint]?.usd
       if (!r) throw new Error('Reference price unavailable. Try again.')
       const trig = Number(triggerPriceFromOffset(r, offset).toPrecision(6))
-      const again = checkOrder({ usd, offsetPct: offset, usdcBalance: bal?.usdc ?? null, solBalance: bal?.sol ?? null, execPrice: q.pricePerToken, trigger: trig })
+      const again = checkOrder({ usd, offsetPct: offset, usdcBalance: funds.usdc, solBalance: funds.sol, execPrice: q.pricePerToken, trigger: trig })
       if (again.errors.length) throw new Error(again.errors[0])
       const ok = await confirm(
         'Place order?',
@@ -134,7 +142,8 @@ export default function OrderScreen() {
 
         <Card>
           <Text style={text.h2}>Fair-Value Snapshot Limit (locked at signing)</Text>
-          <Text style={text.dim}>Anchor offset below the reference price</Text>
+          <Text style={text.dim}>Anchor offset below the reference price: {offsetText || '0'}%</Text>
+          <AnchorSlider value={Math.min(5, Math.max(0.1, Number.isFinite(offset) ? offset : 0.4))} onChange={(v) => setOffsetText(String(v))} />
           <View style={s.chips}>
             {OFFSETS.map((o) => (
               <Chip key={o} label={`${o}%`} active={offsetText === o} onPress={() => setOffsetText(o)} />
@@ -149,6 +158,11 @@ export default function OrderScreen() {
           {cmp ? (
             <Text style={text.dim}>
               Trigger is {cmp.belowNowPct.toFixed(2)}% below the instant-buy price. At the trigger, {fmtUsd(usd)} buys about {fmtTokens(cmp.tokensAtTrigger)} {asset.symbol} instead of {fmtTokens(cmp.tokensNow)} now.
+            </Text>
+          ) : null}
+          {sav && sav.extraTokens > 0 ? (
+            <Text style={[text.body, { color: c.accent }]}>
+              If it fills at the trigger you get {fmtTokens(sav.extraTokens)} more {asset.symbol} than buying now ({fmtPct(sav.extraPct)}, about {fmtUsd(sav.extraUsdAtRef)} at the reference price).
             </Text>
           ) : null}
           <Text style={text.dim}>Allowed offset {MIN_OFFSET_PCT}% to {MAX_OFFSET_PCT}%. The trigger is fixed when you sign. Use Re-Anchor on the Orders screen to move it.</Text>
