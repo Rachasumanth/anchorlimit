@@ -186,3 +186,37 @@ The first screenshot was taken about a second after launch, so its premium rows 
 - Whether Phantom and Solflare report `signTransactions`. The self-test now shows this on the phone.
 - Any order with real funds: place, Re-Anchor, cancel. The withdrawal check has never seen a real Jupiter withdrawal transaction.
 - The Seeker badge on a Seeker device. The server check was tested live with a real holder address; no Seeker phone was involved.
+
+
+## Release v1.1.1 (Dec 11, 2026): wallet identity fix
+
+**The defect.** v1.1.0 passed `identity.icon` to Mobile Wallet Adapter as an absolute URL. The MWA spec says the icon is a data URI or a path relative to `uri`, and walletlib (Solana Mobile's wallet-side library, used by the Mock MWA / "Fake" Wallet and very likely the Seeker's wallet) enforces it. Its `MobileWalletAdapterServer.handleAuthorize` rejects the call with JSON-RPC error -32602 unless `identity.uri` is absolute and hierarchical, `identity.icon` satisfies `Uri.isRelative()` and `identity.name` is non-empty. A `data:` URI is absolute, so it would be rejected too. Connecting would have failed before any prompt on those wallets. This was found by an independent review; I had assumed wallets would resolve an absolute URL. Phantom and Solflare were never tested, so their behaviour with the old identity is unknown.
+
+**The fix.** `APP_IDENTITY` is now `name: AnchorLimit`, `uri: https://anchorlimit.100-49-174-38.sslip.io`, `icon: icon.png`. The site serves `/icon.png` (checked: 200, image/png). `app/lib/identity.test.ts` encodes the walletlib rules (absolute https URI, relative icon with no scheme, not protocol-relative, not a data URI, resolves to `/icon.png`, non-empty name).
+
+**Other changes in this build:** connect and sign in one wallet session (one retry on the cold-start association timeout; a successful result survives a failing session close), an on-device ed25519 check when Jupiter or the proxy is unreachable ("Signature checked on this phone"), unknown wallet errors shown with their code (including -32602), verified state persisted with a "Sign again" button, a disconnected order screen shows only "Connect wallet", the test alert carries a deep link, outlier hourly candles are removed from the chart and the touch count, AU79 / OpiumBird / XMAS removed, YZY no longer tagged thin.
+
+**Built from** commit `25529a6` (tag `v1.1.1`), version 1.1.1 (versionCode 4). APK SHA-256 `3256f0f348d7ebb4499ad187adaad7042afc888d15c8b1416f96389802963b33`, 49,052,090 bytes, same signing certificate as v1.0.x (SHA-256 `fc6e1380...62531f3`).
+
+| Check | Result |
+| :- | :- |
+| `cd app && npx vitest run` | 116 of 116 pass |
+| `cd proxy && node --test` | 34 of 34 pass |
+| `cd app && npx tsc --noEmit` | no errors |
+| `scripts/check-apk.sh` (inside `scripts/build-apk.sh`) | PASS |
+| `scripts/scan-secrets.sh` with the exact key values | clean for repo, git history and the unzipped APK |
+| Compiled bundle | identity site URL once, no absolute icon URL, no `raw.githubusercontent`, no `workers.dev`, no `x-api-key`; AU79, OpiumBird, XMAS absent |
+| Identity site | `/`, `/icon.png`, `/privacy.html`, `/terms.html` return 200; `/anchorlimit.apk` redirects to the APK |
+
+**Device run.** AWS Device Farm, us-west-2, physical Google Pixel 8a (Android 17), BUILTIN_FUZZ, 300 events at the maximum allowed throttle of 1000 ms (so the app stays on the home screen long enough for the list to load). Run id `edf4abcc-c24f-43c2-82c7-76120108859e` (the full ARN is in the handover folder, not in this repo). COMPLETED / PASSED, 1.72 device minutes.
+
+| Check | Result |
+| :- | :- |
+| App process | MainActivity displayed in 385 ms, no process death |
+| Monkey | 300 of 300 events injected, "Monkey finished", no CRASH or NOT RESPONDING line |
+| Logcat | no `Process: com.anchorlimit` crash, no `NoSuchMethodException`, no `UnsatisfiedLinkError`, no JS or React Native error lines. The three `FATAL EXCEPTION` lines are the Device Farm helper (`SecurityException: Package android does not belong to 2000`) |
+| Home screen (22 screenshots, several viewed) | Fully loaded: Wallet card with its "no funds needed" text and a Connect wallet button, "Price data by CoinGecko", and live premiums (TSLAx +0.11%, NVDAx +0.32%, SPYx +0.87%, AAPLx +0.26%) with the "Instant-buy premium" label |
+| Order screen | Disconnected wallet shows a **Connect wallet** button (not "place order"). CoinGecko pool "AAPLx / USDC on Raydium (CLMM)", liquidity $275k / 24h volume $127k, chart with the trigger line, **"2 outlier candles removed from the chart"** and a price range of $332.01 to $356.66 instead of the old $290 floor. The touch sentence follows the slider: "traded at or below this trigger on 2 of the last 7 days" at a 0.4% offset and "did not trade at or below this trigger on any of the last 7 days" at 3% |
+| Input validation | Garbage typed by the monkey into the offset field shows "Anchor offset must be between 0.1% and 20%." |
+
+**Not verified (needs a phone with a wallet, or money).** This is the part that matters for the defect above: Device Farm's Monkey cannot drive a wallet app, so **connecting to a wallet with the new identity has not been run on any wallet**, including the Mock MWA Wallet. The identity is checked against the walletlib source and by unit test, not by an actual `authorize` call. Also not verified: signing the verification message, the on-device fallback with a real wallet, the session retry on a slow wallet, notification taps (warm and cold start), the Seeker badge on a Seeker, and any funded order, Re-Anchor or cancel. The phone test plan (`docs/TEST_PLAN_PHONE.md`) covers all of these for Phantom, Solflare and the Mock MWA Wallet.
