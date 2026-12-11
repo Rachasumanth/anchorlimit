@@ -4,11 +4,13 @@ import { KeyboardAvoidingView, Linking, Platform, ScrollView, StyleSheet, Text, 
 import { assetByMint } from '@/constants/assets'
 import { useWallet } from '@/components/wallet-context'
 import { AnchorSlider } from '@/components/anchor-slider'
+import { MarketChart, PoolInfo } from '@/components/market-chart'
 import { Attribution, Button, Card, Chip, Row, text } from '@/components/ui'
 import { getBalances, getQuote, getReferences, type Quote } from '@/lib/api'
 import { confirm, notify } from '@/lib/confirm'
 import { anchorComparison, anchorSavings, checkOrder, fmtPct, fmtTokens, fmtUsd, MAX_OFFSET_PCT, MIN_OFFSET_PCT, MIN_ORDER_USD, parseDecimal, spreadPenalty, triggerPriceFromOffset } from '@/lib/math'
 import { c } from '@/lib/theme'
+import { describeTouches, getMarket, triggerTouches, type MarketData } from '@/lib/market'
 import { createOrder } from '@/lib/trigger'
 import { useReferences } from '@/lib/useMarket'
 
@@ -17,18 +19,20 @@ const DAYS = [1, 7, 30]
 const SLIPS = [50, 100, 300]
 
 export default function OrderScreen() {
-  const { mint, usd: usdParam } = useLocalSearchParams<{ mint: string; usd?: string }>()
+  const { mint, usd: usdParam, offset: offsetParam } = useLocalSearchParams<{ mint: string; usd?: string; offset?: string }>()
   const asset = assetByMint(String(mint))
   const router = useRouter()
   const { address, connect } = useWallet()
   const { refs } = useReferences()
   const [usdText, setUsdText] = useState(usdParam && parseDecimal(usdParam) >= MIN_ORDER_USD ? usdParam : '25')
-  const [offsetText, setOffsetText] = useState('0.4')
+  const [offsetText, setOffsetText] = useState(offsetParam && parseDecimal(offsetParam) >= MIN_OFFSET_PCT && parseDecimal(offsetParam) <= MAX_OFFSET_PCT ? offsetParam : '0.4')
   const [days, setDays] = useState(7)
   const [slip, setSlip] = useState(100)
   const [quote, setQuote] = useState<Quote | null>(null)
   const [quoteErr, setQuoteErr] = useState<string | null>(null)
   const [bal, setBal] = useState<{ sol: number; usdc: number } | null>(null)
+  const [market, setMarket] = useState<MarketData | null>(null)
+  const [marketErr, setMarketErr] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [done, setDone] = useState<{ id: string; tx: string } | null>(null)
 
@@ -44,13 +48,23 @@ export default function OrderScreen() {
         .then((q) => live && (setQuote(q), setQuoteErr(null)))
         .catch((e) => live && setQuoteErr(e.message))
     const t0 = setTimeout(run, 500)
-    const t = setInterval(run, 15_000)
+    const t = setInterval(run, 30_000)
     return () => {
       live = false
       clearTimeout(t0)
       clearInterval(t)
     }
   }, [asset, usd])
+
+  // Pool, liquidity and 7 days of hourly candles from CoinGecko's on-chain data, loaded once per visit (the proxy caches it for 5 minutes).
+  useEffect(() => {
+    if (!asset) return
+    let live = true
+    getMarket(asset.mint).then((m) => live && (setMarket(m), setMarketErr(null))).catch((e) => live && setMarketErr(e.message))
+    return () => {
+      live = false
+    }
+  }, [asset])
 
   const loadBal = useCallback(() => {
     if (address) getBalances(address).then(setBal).catch(() => setBal(null))
@@ -60,6 +74,8 @@ export default function OrderScreen() {
   const trigger = useMemo(() => (ref != null && offset >= 0 ? Number(triggerPriceFromOffset(ref, offset).toPrecision(6)) : null), [ref, offset])
   const exec = quote && quote.usd === usd ? quote.pricePerToken : null
   const check = checkOrder({ usd, offsetPct: offset, usdcBalance: bal?.usdc ?? null, solBalance: bal?.sol ?? null, execPrice: exec, trigger })
+  const touches = market && trigger != null ? triggerTouches(market.candles, trigger) : null
+  const needsFunds = bal != null && (bal.usdc < MIN_ORDER_USD || bal.sol < 0.003)
   const ready = ref != null && exec != null && trigger != null && check.errors.length === 0
 
   if (!asset) return <Text style={text.body}>Unknown asset.</Text>
@@ -132,12 +148,28 @@ export default function OrderScreen() {
           <Row label={`Instant buy now (Jupiter, ${fmtUsd(usd || 0)})`} value={exec != null ? fmtUsd(exec) : quoteErr ? 'unavailable' : '…'} />
           {pen ? (
             <Row
-              label={asset.kind === 'spl' ? 'Slippage & Spread Penalty Avoided' : 'Spread penalty if you buy now'}
+              label="Instant-buy premium over reference"
               value={`${fmtPct(pen.penaltyPct)} (${pen.penaltyUsd >= 0 ? '' : '-'}${fmtUsd(Math.abs(pen.penaltyUsd))})`}
               color={pen.penaltyPct > 0.05 ? c.warn : c.accent}
             />
           ) : null}
           <Attribution style={{ marginTop: 6 }} />
+        </Card>
+
+        <Card>
+          <Text style={text.h2}>Last 7 days on CoinGecko</Text>
+          {market ? (
+            <>
+              <PoolInfo pool={market.pool} />
+              <MarketChart candles={market.candles} trigger={trigger} symbol={asset.symbol} />
+              {touches ? <Text style={text.body}>{describeTouches(touches)}</Text> : null}
+              <Text style={text.dim}>History only: it says nothing about whether this order will fill. The trigger line moves with the slider.</Text>
+            </>
+          ) : marketErr ? (
+            <Text style={text.dim}>Chart unavailable right now ({marketErr}). Prices above still work.</Text>
+          ) : (
+            <Text style={text.dim}>Loading pool and price history…</Text>
+          )}
         </Card>
 
         <Card>
@@ -165,7 +197,7 @@ export default function OrderScreen() {
               If it fills at the trigger you get {fmtTokens(sav.extraTokens)} more {asset.symbol} than buying now ({fmtPct(sav.extraPct)}, about {fmtUsd(sav.extraUsdAtRef)} at the reference price).
             </Text>
           ) : null}
-          <Text style={text.dim}>Allowed offset {MIN_OFFSET_PCT}% to {MAX_OFFSET_PCT}%. The trigger is fixed when you sign. Use Re-Anchor on the Orders screen to move it.</Text>
+          <Text style={text.dim}>The slider covers 0.1% to 5%; type a value up to {MAX_OFFSET_PCT}% for a deeper offset. The trigger is fixed when you sign. Use Re-Anchor on the Orders screen to move it.</Text>
         </Card>
 
         <Card>
@@ -200,6 +232,15 @@ export default function OrderScreen() {
           <Text key={e} style={[text.body, { color: c.warn }]}>{e}</Text>
         ))}
         {quoteErr ? <Text style={[text.body, { color: c.bad }]}>Live quote unavailable: {quoteErr}</Text> : null}
+
+        {address && needsFunds ? (
+          <Card style={{ borderColor: c.warn }}>
+            <Text style={[text.body, { color: c.warn, fontWeight: '600' }]}>This wallet cannot place the order yet</Text>
+            <Text style={text.dim}>
+              A real order needs at least ${MIN_ORDER_USD} USDC and about 0.01 SOL for network fees in the connected wallet. It holds {bal!.usdc.toFixed(2)} USDC and {bal!.sol.toFixed(4)} SOL. Nothing was signed and nothing was sent. You can still explore the data, set alerts and verify your wallet for free.
+            </Text>
+          </Card>
+        ) : null}
 
         <Button title={address ? 'Sign & place order' : 'Connect wallet & place order'} onPress={place} busy={busy} disabled={!ready} />
         <Text style={[text.dim, { textAlign: 'center' }]}>You will approve a sign-in message and then the deposit in your wallet.</Text>

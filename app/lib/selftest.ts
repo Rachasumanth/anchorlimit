@@ -3,10 +3,11 @@
 import * as SecureStore from 'expo-secure-store'
 import * as Notifications from 'expo-notifications'
 import { Platform } from 'react-native'
-import { USDC_MINT } from '@/constants/assets'
+import { ASSETS, USDC_MINT } from '@/constants/assets'
 import { http } from './api'
 import { deriveAta } from './txguard'
-import { walletRestore } from './wallet'
+import { getMarket } from './market'
+import { walletCapabilities, walletRestore } from './wallet'
 
 // Known answer, computed off-device with @solana/kit: ATA of 9WzDXw...WWM for USDC.
 const PDA_OWNER = '9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM'
@@ -38,6 +39,11 @@ export async function runSelfTest(): Promise<{ ok: boolean; report: string }> {
     const r = await http<{ prices: Record<string, unknown> }>('/v1/reference')
     return `${Object.keys(r.prices ?? {}).length} prices`
   }))
+  lines.push(await step('CoinGecko pool and hourly chart', async () => {
+    const m = await getMarket(ASSETS[2].mint)
+    if (m.candles.length < 24) throw new Error(`only ${m.candles.length} candles`)
+    return `${m.pool.name}, ${m.candles.length} candles`
+  }))
   lines.push(await step('Secure storage', async () => {
     await SecureStore.setItemAsync('anchorlimit.selftest', 'x')
     const v = await SecureStore.getItemAsync('anchorlimit.selftest')
@@ -52,8 +58,11 @@ export async function runSelfTest(): Promise<{ ok: boolean; report: string }> {
   }))
   lines.push(await step('Wallet', async () => {
     const a = await walletRestore()
-    return a ? `connected ${a.slice(0, 4)}…${a.slice(-4)}` : 'not connected'
+    if (!a) return 'not connected'
+    const caps = await walletCapabilities()
+    const signTx = caps?.signTransactions == null ? 'signTransactions not reported' : caps.signTransactions ? 'can sign transactions' : 'CANNOT sign transactions (orders need this)'
+    return `connected ${a.slice(0, 4)}…${a.slice(-4)}, ${signTx}`
   }))
-  const required = lines.slice(0, 4)
+  const required = lines.slice(0, 5)
   return { ok: required.every((l) => l.ok), report: lines.map((l) => `${l.ok ? '✓' : '✗'} ${l.text}`).join('\n') }
 }

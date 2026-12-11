@@ -2,6 +2,7 @@ import { Stack } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
 import '@/lib/background'
 import { AlertsRunner } from '@/components/alerts-runner'
+import { NotificationLinks } from '@/components/notification-links'
 import { WalletProvider } from '@/components/wallet-context'
 import { c } from '@/lib/theme'
 
@@ -15,6 +16,7 @@ export default function RootLayout() {
         <Stack.Screen name="alerts" options={{ title: 'Alerts' }} />
       </Stack>
       <AlertsRunner />
+      <NotificationLinks />
       <StatusBar style="light" />
     </WalletProvider>
   )

@@ -12,7 +12,7 @@ import { cancelOrder, listOrders, reAnchor, type Order } from '@/lib/trigger'
 
 const STATE_LABEL: Record<string, string> = {
   open: 'Open',
-  pending: 'Pending deposit',
+  pending: 'Waiting for deposit (no funds moved yet)',
   executing: 'Executing',
   pending_withdraw: 'Withdrawing',
   ready_to_cancel: 'Cancelling',
@@ -21,6 +21,9 @@ const STATE_LABEL: Record<string, string> = {
   expired: 'Expired',
   failed: 'Failed',
 }
+
+/** A deposit Jupiter never saw leaves an order stuck in 'pending'. It holds no money, so it is hidden after 10 minutes. */
+const isStaleGhost = (o: Order) => o.orderState === 'pending' && Date.now() - o.createdAt > 10 * 60_000
 
 export default function Orders() {
   const { address, connect, disconnect } = useWallet()
@@ -64,7 +67,7 @@ export default function Orders() {
       </View>
       {err ? <Text style={[text.body, { color: c.bad }]}>{err}</Text> : null}
       {orders && orders.length === 0 ? <Text style={text.dim}>{tab === 'active' ? 'No open orders.' : 'No past orders.'}</Text> : null}
-      {orders?.map((o) => <OrderCard key={o.id} o={o} address={address} onChanged={load} />)}
+      {orders?.filter((o) => !isStaleGhost(o)).map((o) => <OrderCard key={o.id} o={o} address={address} onChanged={load} />)}
       {orders && orders.length === 0 && tab === 'active' ? <Button title="Browse assets" kind="ghost" onPress={() => router.replace('/')} /> : null}
       <Text style={text.dim}>Funds in open orders sit in your Jupiter-managed vault. Cancelling returns them to your wallet.</Text>
       <Button title={`Disconnect wallet (${address.slice(0, 4)}…${address.slice(-4)})`} kind="ghost" onPress={async () => { await disconnect(); router.replace('/') }} />

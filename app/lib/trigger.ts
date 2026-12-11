@@ -4,7 +4,7 @@ import { fromB64, toB64 } from './bytes'
 import { assertSafeDeposit, assertSafeWithdrawal } from './txguard'
 import { usdcBaseUnits } from './math'
 import { walletSignMessage, walletSignTransaction } from './wallet'
-import { saveRefreshToken } from './alerts'
+import { loadRefreshToken, saveRefreshToken } from './session-store'
 import { base58Encode } from './base58'
 
 type Session = { address: string; access: string; refresh: string | null; expiresAt: number }
@@ -40,10 +40,13 @@ async function ensure(address: string, force = false): Promise<string> {
   if (!force && session && session.address === address && session.expiresAt - Date.now() > 60_000) return session.access
   inflight ??= (async () => {
     try {
-      if (session && session.address === address && session.refresh) {
+      // The background alert check may have rotated the refresh token, so always read the shared store first.
+      const stored = await loadRefreshToken(address)
+      const refresh = stored?.refreshToken ?? (session && session.address === address ? session.refresh : null)
+      if (refresh) {
         try {
-          const t = await http<Tokens>('/v1/trigger/auth/refresh', { method: 'POST', body: JSON.stringify({ refreshToken: session.refresh }) })
-          session = { address, access: t.accessToken, refresh: t.refreshToken ?? session.refresh, expiresAt: Date.parse(t.expiresAt) }
+          const t = await http<Tokens>('/v1/trigger/auth/refresh', { method: 'POST', body: JSON.stringify({ refreshToken: refresh }) })
+          session = { address, access: t.accessToken, refresh: t.refreshToken ?? refresh, expiresAt: Date.parse(t.expiresAt) }
           void saveRefreshToken(address, session.refresh)
           return session.access
         } catch {
@@ -68,6 +71,21 @@ async function authed<T>(address: string, path: string, init: RequestInit = {}):
 }
 
 export const signIn = (address: string) => ensure(address).then(() => undefined)
+
+/**
+ * Proves wallet ownership to Jupiter (one wallet signature, no funds, no transaction) and reports the order vault if one
+ * exists. A vault is only created when the first order is placed, so a fresh wallet has none.
+ */
+export async function verifyWallet(address: string): Promise<{ vault: string | null }> {
+  await ensure(address)
+  try {
+    const v = await authed<{ vaultPubkey: string }>(address, '/v1/trigger/vault')
+    return { vault: v.vaultPubkey ?? null }
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 404) return { vault: null }
+    throw e
+  }
+}
 
 type Vault = { userPubkey: string; vaultPubkey: string }
 async function getVault(address: string): Promise<Vault> {

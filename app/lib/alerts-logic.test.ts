@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_ALERTS, MAX_WATCHED, newFills, REPEAT_MS, sanitizeSettings, shouldAlertSpread } from './alerts-logic'
+import { DEFAULT_ALERTS, MAX_WATCHED, newFills, REPEAT_MS, sanitizeSettings, shouldAlertSpread, suggestOffsetPct } from './alerts-logic'
 
 describe('shouldAlertSpread', () => {
   it('fires at or above the threshold', () => {
@@ -37,5 +37,14 @@ describe('sanitizeSettings', () => {
   it('caps the watch list', () => {
     const watched = Object.fromEntries(Array.from({ length: 9 }, (_, i) => [`m${i}`, 0.5]))
     expect(Object.keys(sanitizeSettings({ watched }).watched)).toHaveLength(MAX_WATCHED)
+  })
+})
+
+describe('suggestOffsetPct', () => {
+  it('follows the premium, clamped to the slider range with one decimal', () => {
+    expect(suggestOffsetPct(1.93)).toBe(1.9)
+    expect(suggestOffsetPct(0.04)).toBe(0.2)
+    expect(suggestOffsetPct(12)).toBe(5)
+    expect(suggestOffsetPct(NaN)).toBe(0.4)
   })
 })

@@ -36,10 +36,11 @@ export function Chip({ label, active, onPress }: { label: string; active: boolea
   )
 }
 
-export function Attribution({ style }: { style?: ViewStyle }) {
+/** CoinGecko attribution, using the wording from CoinGecko's attribution guide. Shown next to every place its data appears. */
+export function Attribution({ style, label = 'Price data by CoinGecko' }: { style?: ViewStyle; label?: string }) {
   return (
     <Pressable onPress={() => Linking.openURL('https://www.coingecko.com/?utm_source=anchorlimit&utm_medium=referral')} style={style}>
-      <Text style={s.attr}>Reference prices powered by CoinGecko</Text>
+      <Text style={s.attr}>{label}</Text>
     </Pressable>
   )
 }

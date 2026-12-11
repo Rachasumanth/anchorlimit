@@ -28,4 +28,6 @@ export const walletSignTransaction = async (tx: Uint8Array): Promise<Uint8Array>
   return out
 }
 
+export const walletCapabilities = async () => null
+
 export const walletName = 'Web debug wallet (throwaway key)'

@@ -3,16 +3,17 @@
 export type AlertSettings = {
   /** mint -> spread-penalty threshold in percent. Present means the asset is watched. */
   watched: Record<string, number>
-  /** Order size in USD used to price the executable buy. */
+  /** Order size in USD used to price the executable buy. Alerts use the size the proxy keeps warm ($50) so they do not cost Jupiter budget. */
   sizeUsd: number
   /** Notify when one of the user's orders fills. */
   orderFills: boolean
 }
 
-export const DEFAULT_ALERTS: AlertSettings = { watched: {}, sizeUsd: 25, orderFills: true }
+export const DEFAULT_ALERTS: AlertSettings = { watched: {}, sizeUsd: 50, orderFills: true }
 
 export const THRESHOLDS = [0.3, 0.5, 1]
-export const MAX_WATCHED = 5
+/** Hard cap stored in settings. The app allows 5, or 8 for a verified Seeker (see lib/seeker.ts). */
+export const MAX_WATCHED = 8
 /** Do not repeat an alert for the same asset sooner than this. */
 export const REPEAT_MS = 6 * 3_600_000
 
@@ -47,4 +48,11 @@ export function sanitizeSettings(raw: unknown): AlertSettings {
   }
   const sizeUsd = typeof r.sizeUsd === 'number' && r.sizeUsd >= 1 && r.sizeUsd <= 100000 ? r.sizeUsd : DEFAULT_ALERTS.sizeUsd
   return { watched, sizeUsd, orderFills: r.orderFills !== false }
+}
+
+/** Offset (percent below the reference) a spread alert suggests: roughly the premium itself, kept inside the slider range. */
+export function suggestOffsetPct(premiumPct: number): number {
+  if (!Number.isFinite(premiumPct)) return 0.4
+  const v = Math.round(Math.max(0.2, Math.min(5, premiumPct)) * 10) / 10
+  return v
 }

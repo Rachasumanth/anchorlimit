@@ -3,19 +3,24 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import * as Haptics from 'expo-haptics'
 import { ASSETS } from '@/constants/assets'
 import { Attribution, Button, Card, Chip, text } from '@/components/ui'
-import { DEFAULT_ALERTS, MAX_WATCHED, THRESHOLDS, type AlertSettings } from '@/lib/alerts-logic'
+import { DEFAULT_ALERTS, THRESHOLDS, type AlertSettings } from '@/lib/alerts-logic'
+import { useWallet } from '@/components/wallet-context'
+import { useSeeker } from '@/components/seeker-badge'
+import { BASE_WATCH, SEEKER_WATCH, watchLimit } from '@/lib/seeker'
 import { loadSettings, requestPermission, runChecks, saveSettings, sendLocal, setupNotifications } from '@/lib/alerts'
 import { registerAlertTask } from '@/lib/background'
 import { runSelfTest } from '@/lib/selftest'
 import { notify } from '@/lib/confirm'
 import { c } from '@/lib/theme'
 
-const SIZES = [25, 50, 100]
 
 export default function Alerts() {
   const [s, setS] = useState<AlertSettings>(DEFAULT_ALERTS)
   const [granted, setGranted] = useState<boolean | null>(null)
   const [busy, setBusy] = useState(false)
+  const { address } = useWallet()
+  const { isSeeker } = useSeeker(address)
+  const limit = watchLimit(isSeeker)
 
   useEffect(() => {
     loadSettings().then(setS)
@@ -40,7 +45,7 @@ export default function Alerts() {
     const watched = { ...s.watched }
     if (mint in watched) delete watched[mint]
     else {
-      if (Object.keys(watched).length >= MAX_WATCHED) return notify('Alerts', `You can watch up to ${MAX_WATCHED} assets.`)
+      if (Object.keys(watched).length >= limit) return notify('Alerts', isSeeker ? `You can watch up to ${SEEKER_WATCH} assets.` : `You can watch up to ${BASE_WATCH} assets. Connect a Seeker wallet with a Genesis Token to watch ${SEEKER_WATCH}.`)
       if (!granted && !(await enable())) return
       watched[mint] = 0.5
     }
@@ -52,7 +57,7 @@ export default function Alerts() {
       setBusy(true)
       if (!granted && !(await enable())) return
       await sendLocal('AnchorLimit test alert', 'Alerts work. You will be told when a watched spread crosses your threshold or an order fills.')
-      const r = await runChecks()
+      const r = await runChecks(Date.now(), { forceFills: true })
       notify('Checked now', `Spread alerts sent: ${r.spreads}. Order fills announced: ${r.fills}.`)
     } catch (e: any) {
       notify('Alerts', e.message ?? String(e))
@@ -76,16 +81,11 @@ export default function Alerts() {
   return (
     <ScrollView contentContainerStyle={st.body}>
       <Card>
-        <Text style={text.h2}>Spread alerts</Text>
+        <Text style={text.h2}>Premium alerts</Text>
         <Text style={text.dim}>
-          Get a notification when the instant-buy spread on a watched asset reaches your threshold. Checks run while the app is open, and about every 15 minutes or more in the background (Android decides the exact timing).
+          Get a notification when the instant-buy premium on a watched asset reaches your threshold. Checks run while the app is open, and about every 15 minutes or more in the background (Android decides the exact timing).
         </Text>
-        <Text style={text.dim}>Order size used for pricing</Text>
-        <View style={st.chips}>
-          {SIZES.map((v) => (
-            <Chip key={v} label={`$${v}`} active={s.sizeUsd === v} onPress={() => update({ ...s, sizeUsd: v })} />
-          ))}
-        </View>
+        <Text style={text.dim}>Premiums are priced for a $50 buy, the size the app keeps fresh, so alerts cost almost nothing to check. Tapping an alert opens the order screen with the order prefilled. Nothing is placed until you sign.</Text>
       </Card>
 
       {ASSETS.map((a) => {
@@ -101,7 +101,7 @@ export default function Alerts() {
             </View>
             {on ? (
               <View style={{ gap: 6 }}>
-                <Text style={text.dim}>Alert when the spread penalty is at least</Text>
+                <Text style={text.dim}>Alert when the premium is at least</Text>
                 <View style={st.chips}>
                   {THRESHOLDS.map((t) => (
                     <Chip key={t} label={`${t}%`} active={s.watched[a.mint] === t} onPress={() => update({ ...s, watched: { ...s.watched, [a.mint]: t } })} />
@@ -122,7 +122,7 @@ export default function Alerts() {
       <Button title="Send test alert and check now" onPress={test} busy={busy} />
       <Button title="Run self-test" kind="ghost" onPress={diagnose} busy={busy} />
       <Text style={[text.dim, { textAlign: 'center' }]}>
-        {granted === false ? 'Notifications are off for this app. ' : ''}Watching {watching} of {MAX_WATCHED}.
+        {granted === false ? 'Notifications are off for this app. ' : ''}Watching {watching} of {limit}{isSeeker ? ' (Seeker perk)' : ''}.
       </Text>
       <Attribution />
     </ScrollView>
