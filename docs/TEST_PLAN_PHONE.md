@@ -42,7 +42,7 @@ Write down the time of any step that fails. It helps with the logs.
 
 ### Part C. Connect and verify, with an empty wallet (repeat for each wallet)
 
-**Get the three wallets.** Phantom and Solflare are in the Play Store. The Mock MWA Wallet is Solana Mobile's development wallet: https://github.com/solana-mobile/mock-mwa-wallet (the project has no prebuilt release, so it has to be built from source with Android Studio; the project owner can provide a prebuilt copy). It keeps no keys between runs (it resets each time it is closed) and can simulate errors, so it is the safest way to see decline and error behaviour. Install only one wallet at a time if Android keeps asking which one to use, or pick the wallet in the chooser.
+**Get the three wallets.** Phantom and Solflare are in the Play Store. The Mock MWA Wallet is Solana Mobile's development wallet (the "Fake Wallet" the hackathon rules mention): https://github.com/solana-mobile/mock-mwa-wallet. The project publishes no prebuilt release and says to build it in Android Studio; the project owner can give you a prebuilt debug APK built from that unmodified source (it is for testing only: no real funds or keys). After installing it, open it once and press **Authenticate**, which enables signing for 15 minutes; it keeps no keys between runs and can simulate errors, so it is the safest way to see decline and error behaviour. If Android keeps asking which wallet to use, pick the one you are testing in the chooser, or install one wallet at a time.
 
 For **each** wallet do steps 7 to 11. Write down the wallet name and version, and what you saw.
 
