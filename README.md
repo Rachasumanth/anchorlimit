@@ -14,9 +14,11 @@ Reference prices powered by CoinGecko.
 
 ## Screenshots
 
-| Spreads | Order | Orders | Alerts |
+| Spreads | Long-tail rows | Order | Alerts |
 |---|---|---|---|
-| ![Home: live spread list](docs/screenshots/home.png) | ![Order: anchor slider](docs/screenshots/order.png) | ![Orders: open orders and history](docs/screenshots/orders.png) | ![Alerts](docs/screenshots/alerts.png) |
+| ![Home: live spread list](docs/screenshots/home.png) | ![Long-tail tokens and attribution](docs/screenshots/home-longtail.png) | ![Order: anchor slider](docs/screenshots/order.png) | ![Alerts](docs/screenshots/alerts.png) |
+
+These were captured from the app's web build at phone width (412 px) against the live proxy, so the prices are real. The Orders screen and the wallet screens need a connected wallet and are not shown here. Device screenshots from the APK will replace these once available.
 
 ## What it does
 
