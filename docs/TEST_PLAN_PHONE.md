@@ -9,7 +9,7 @@ Wording of buttons and messages below comes from the app code. If something read
 | Item | Amount | Why |
 |---|---|---|
 | USDC on Solana, in the wallet you will test with | about $12 | The app's minimum order is **$11**. Jupiter's own minimum is $10, and the app adds a $1 margin so a small price move cannot push the order under it. |
-| SOL in the same wallet | about 0.01 SOL | Solana network fees and a small deposit for the token account that holds your order. The app warns below 0.005 SOL. |
+| SOL in the same wallet | about 0.01 SOL | Solana network fees and a small deposit for the token account that holds your order. The app stops you below 0.003 SOL. |
 | Phantom or Solflare, set up with that wallet | | Both use Mobile Wallet Adapter. Run the whole plan with one, then repeat steps 3 to 5 with the other. |
 | An Android phone with arm64 (almost every phone made since about 2017) | | The APK is arm64 only. It will not install on most emulators. |
 
@@ -40,8 +40,8 @@ Write down the time of each step if something fails. It helps with the logs.
    *Expected:* Phantom opens with a request to connect AnchorLimit. Approve it. You return to AnchorLimit and the button shows your address as `abcd…wxyz`.
 5. **Check that the connection is remembered.** Close AnchorLimit from the recent apps list and open it again.
    *Expected:* the address is still shown without a new prompt.
-6. **Repeat with Solflare.** Forget the Phantom connection: Settings > Apps > AnchorLimit > Storage > **Clear data**. Open AnchorLimit and tap **Connect**. With both wallets installed, Android lists the wallet apps; pick **Solflare** (or uninstall Phantom while testing).
-   *Expected:* Solflare opens with a connect request, you approve it and return connected. Then repeat steps 7 to 11 with Solflare if you have the money and time. If not, at least repeat the connect and the sign-in message in step 8, then cancel at the "Place order?" dialog.
+6. **Repeat with Solflare.** Forget the Phantom connection: tap your address, scroll to the bottom of **Your orders** and tap **Disconnect wallet**. Back on the home screen tap **Connect**. With both wallets installed, Android lists the wallet apps; pick **Solflare** (or uninstall Phantom while testing).
+   *Expected:* Solflare opens with a connect request, you approve it and return connected. Then repeat steps 7 to 11 with Solflare if you have the money and time. If not, at least repeat the connect and the sign-in message in step 8, then cancel at the "Place order?" dialog. The sign-in message is only asked when you first place an order or open Your orders.
 
 ### Part C. A real $11 order
 
@@ -67,17 +67,17 @@ Write down the time of each step if something fails. It helps with the logs.
 
 The Alerts screen is the newest part of the app. The controls may be laid out differently from the description here. The goal is what matters: permission granted, a threshold saved for an asset, a notification arrives while the app is closed.
 
-12. **Allow notifications.** Open the app's Alerts screen (see the `alerts.png` screenshot in the README) and turn on alerts. On Android 13 or newer, Android asks "Allow AnchorLimit to send you notifications?". Tap **Allow**.
-    *Expected:* the permission prompt appears once. If you tapped "Don't allow", go to Settings > Apps > AnchorLimit > Notifications and switch them on.
-13. **Set an alert.** Watch one asset and set the spread threshold low enough that it is already crossed (for example 0.05% on SPYx or TSLAx). Use a long-tail token if the liquid ones are below your threshold.
-    *Expected:* the alert is saved and listed. The app may show a notification straight away if the threshold is already crossed.
+12. **Allow notifications.** On the home screen tap **Alerts**, then tap **Watch** next to SPYx. On Android 13 or newer, Android asks "Allow AnchorLimit to send you notifications?". Tap **Allow**.
+    *Expected:* the permission prompt appears once, SPYx shows **Watching** with threshold chips 0.3%, 0.5% and 1%. If you tapped "Don't allow", go to Settings > Apps > AnchorLimit > Notifications and switch them on, then tap Watch again.
+13. **Test alert now.** Tap **Send test alert and check now** at the bottom of the Alerts screen.
+    *Expected:* a notification "AnchorLimit test alert" arrives immediately, and a dialog says how many spread alerts and fills were sent. Then pick the lowest threshold that the current spread has already crossed (the smallest is 0.3%; long-tail tokens like BONK or WIF usually have the widest spread). A real spread alert arrives within a minute while the app is open. An alert for the same asset is not repeated for 6 hours.
 14. **Background test.** Turn the screen off, swipe AnchorLimit out of the recent apps list, and wait. Do not open the app.
     *Expected:* within roughly 15 to 60 minutes you receive a notification saying the asset's spread crossed your threshold.
     - Android only runs background work at intervals of **15 minutes or more**, and often later when the phone is idle (Doze), on battery saver, or when the manufacturer restricts background apps (common on Xiaomi, Oppo, Vivo, Samsung and others). A late alert is not a failure. No alert after about 2 hours is worth reporting.
     - To give it the best chance: Settings > Apps > AnchorLimit > Battery > **Unrestricted** (name varies by phone), and keep the phone online.
     - If the spread stays under your threshold the whole time, no alert is correct. Check the spread in the app, and set a lower threshold.
     - A second alert type fires when an open order fills. You can only test that if an order fills, so do not count on it.
-15. **Seeker badge (optional, any phone).** On a non-Seeker phone, confirm there is no "Seeker Genesis Token" badge and nothing else is broken. On a Seeker holding the token, the badge appears.
+15. **Order-fill alert (only if an order fills).** The Alerts screen has an **Order fills** switch (on by default). It stores a Jupiter sign-in token in the phone's encrypted storage so the app can check your orders without opening the wallet. Tapping **Disconnect wallet** deletes it. You can only see a fill notification if an order actually fills.
 
 ### If you only have time for the minimum
 
@@ -90,8 +90,9 @@ You can test these safely by trying an order with less money than you have.
 | You try | You should see |
 |---|---|
 | Order smaller than $11 | "Minimum order is $11." The place button stays disabled. |
-| Order larger than your USDC balance | "Wallet holds only X.XX USDC." The button stays disabled. |
-| Less than 0.005 SOL in the wallet | A yellow warning: "Wallet has under 0.005 SOL; the deposit may fail for network fees." You can still tap the button, and it may fail. |
+| Order larger than your USDC balance | "Wallet holds only X.XX USDC." The button stays disabled. If the balance changed since the screen loaded, tapping the button shows "Your wallet holds X.XX USDC, less than the $N order. Add USDC or lower the amount." before anything is signed. |
+| Less than 0.005 SOL in the wallet | A yellow warning: "Wallet has under 0.005 SOL; the deposit may fail for network fees." Below 0.003 SOL the button shows "Your wallet holds 0.00XX SOL. Add about 0.01 SOL to pay network fees." and nothing is signed. |
+| Wallet balance cannot be read | "Could not check your wallet balance. Check your connection and try again." Nothing is signed. |
 | Trigger at or above the live buy price | "Trigger is at or above the live buy price, so it would fill immediately. Lower the trigger." |
 | You decline in the wallet | "Request was declined in the wallet." or "Wallet connection was declined." Nothing is spent. |
 | No wallet app installed | "No Solana wallet app found. Install Phantom or Solflare, then try again." |
@@ -100,7 +101,9 @@ You can test these safely by trying an order with less money than you have.
 
 If the balance check missed something and Jupiter itself rejects a deposit from an empty or underfunded wallet, you may see a dialog "Order not placed" after about 40 seconds with:
 
-> Deposit confirmation timed out. The deposit will be finalized automatically - check the order status in a few minutes before retrying.
+> Deposit not confirmed yet. Do not place the order again. Open Your orders in a few minutes to check it, and check your wallet balance.
+
+(Jupiter's own text is "Deposit confirmation timed out..."; the app replaces it with the sentence above.)
 
 Do **not** tap retry. Open **Orders** and look. Two cases:
 
@@ -123,7 +126,7 @@ Quick fixes worth trying once, for non-money steps: pull to refresh, force-stop 
 
 | Risk | What happens | What to do |
 |---|---|---|
-| Unfunded or underfunded wallet | The app blocks most cases before you sign. If Jupiter returns "Deposit confirmation timed out", the order may exist as "Pending deposit" (HTTP 500 after about 40 seconds). | Do not retry. Check Orders and your wallet balance. Report with screenshots. |
+| Unfunded or underfunded wallet | The app blocks most cases before you sign. If Jupiter cannot confirm the deposit (the app says "Deposit not confirmed yet"), the order may exist as "Pending deposit" (HTTP 500 after about 40 seconds). | Do not retry. Check Orders and your wallet balance. Report with screenshots. |
 | USDC in a different wallet account than the connected one | The app shows "Wallet holds only 0.00 USDC". | Send USDC to the connected address, or reconnect with the funded account. |
 | USDC on the wrong network | It will not show up. | Withdraw again, choosing the Solana network. |
 | Order fills during the test | You end up holding the token, not USDC. | Normal for a limit order. Sell it in the wallet if you want USDC back. |

@@ -1,7 +1,18 @@
 # Submission draft: Superteam Earn
 
 Listing: "Long Tail: Seeker Mobile Apps with Coingecko Data". Deadline 2026-12-15 23:59 UTC.
-Copy each answer into the matching form field. Items in `<...>` need your input before you submit.
+Copy each answer into the matching form field.
+
+## Placeholders you must fill before submitting
+
+Search this file for these literal strings and replace them:
+
+| Placeholder | Where it appears | What to put |
+| :- | :- | :- |
+| `<DEMO_VIDEO_URL>` | "Demo video" section and the links list at the end | YouTube (unlisted is fine), Loom or X link that opens without an account |
+| `<X_HANDLE>` | "Team members' X handles" section | Your X handle(s), for example `@yourname` |
+
+Nothing else in this file needs your input.
 
 ## Public GitHub repository
 
@@ -15,7 +26,7 @@ Before submitting: open this link in a private browser window and confirm the AP
 
 ## Demo video (up to 3 minutes)
 
-<VIDEO LINK: user to fill>
+<DEMO_VIDEO_URL>
 
 The shot list is in [TEST_PLAN_PHONE.md](TEST_PLAN_PHONE.md#demo-video-shot-list-under-3-minutes). The link must open for anyone without an account (YouTube unlisted, Loom, or X).
 
@@ -51,13 +62,13 @@ Mobile Wallet Adapter 2.0, through `@solana-mobile/mobile-wallet-adapter-protoco
 - **Cancel an order:** Jupiter crafts a withdrawal transaction. The wallet signs it with `signTransactions`, and the USDC returns to the user's wallet.
 - **Local verification before signing:** `app/lib/txguard.ts` decodes each deposit and withdrawal transaction and refuses to ask the wallet to sign unless it matches. For a deposit: the user's wallet is fee payer, only the System, Token, Token-2022, Associated Token Account and Compute Budget programs appear, and the only transfer moves the exact USDC amount from the user's USDC account into a new account owned by the user's vault. For a withdrawal: tokens may only go to the user's own token accounts and refunds only to the user. The app also compares Jupiter's reported vault and amount with the order before decoding.
 - **Onchain reads:** the app reads the wallet's SOL and USDC balance (`getBalance`, `getAccountInfo`) through the proxy to warn about an unfunded wallet before signing.
-- **Seeker:** an optional "Seeker Genesis Token" badge appears only when the token is detected. The app works normally on non-Seeker phones.
+- **Seeker:** no Seeker-specific features. The app runs the same on a Seeker and on any other Android phone.
 
 Custody note for judges: the deposit goes to a Jupiter-managed (Privy) vault until the order fills, expires or is cancelled. AnchorLimit never holds keys or funds.
 
 ## Team members' X handles
 
-<TEAM X HANDLES: user to fill>
+<X_HANDLE>
 
 ## Any feedback on building with CoinGecko API? (optional)
 
@@ -76,7 +87,7 @@ What was missing or hard:
 
 - Repository: https://github.com/Rachasumanth/anchorlimit
 - APK: https://github.com/Rachasumanth/anchorlimit/releases/tag/v1.0.0
-- Demo video: <VIDEO LINK: user to fill>
+- Demo video: <DEMO_VIDEO_URL>
 - Test log: https://github.com/Rachasumanth/anchorlimit/blob/master/docs/VERIFICATION.md
 - Public proxy health check: https://anchorlimit-api.100-49-174-38.sslip.io/v1/health
 

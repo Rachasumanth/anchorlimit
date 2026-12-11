@@ -25,7 +25,6 @@ Reference prices powered by CoinGecko.
 3. **Signs with your wallet.** The app connects through Mobile Wallet Adapter, signs you in to Jupiter Trigger V2, and asks the wallet to sign the USDC deposit that funds the order.
 4. **Manages orders.** The Orders screen lists open orders and history. You can Re-Anchor an open order to the live reference price, or cancel it and get your USDC back.
 5. **Sends local alerts.** Notifications fire when a watched asset's spread penalty crosses your threshold, and when an open order fills.
-6. **Seeker badge.** On a Seeker, an optional "Seeker Genesis Token" badge appears when the token is detected. On every other phone the app works the same without it.
 
 Assets: eight tokenized stocks and ETFs (TSLAx, NVDAx, SPYx, AAPLx, CRCLx, COINx, QQQx, GOOGLx) and four long-tail SPL tokens (JUP, BONK, WIF, JTO).
 
@@ -162,7 +161,7 @@ The app starts from the official template (`npx solana-mobile@latest create`, te
 
 Each operation opens one wallet session, re-authorizes with the saved token, and refuses to continue if the wallet now exposes a different account.
 
-The Seeker Genesis Token badge is the only Seeker-specific feature. The app does not use SKR or Seeker Connect.
+The app has no Seeker-specific features. It does not use SKR, the Seeker Genesis Token or Seeker Connect, and it behaves the same on a Seeker and on any other Android phone.
 
 ## Architecture
 
