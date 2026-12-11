@@ -34,6 +34,8 @@ if (!env.COINGECKO_API_KEY || !env.JUPITER_API_KEY) {
   process.exit(1);
 }
 const PORT = Number(process.env.PORT || 8787);
+const WARM_USD = Number(process.env.WARM_USD ?? 50);
+const WARM_EVERY_MS = Number(process.env.WARM_EVERY_MS ?? 25_000);
 const HOST = process.env.HOST || '127.0.0.1';
 const MAX_BODY = 64 * 1024;
 
@@ -66,3 +68,19 @@ http
     }
   })
   .listen(PORT, HOST, () => console.log(`anchorlimit-proxy listening on ${HOST}:${PORT}`));
+
+// Keep the home screen's default-size quotes warm. Jupiter allows about one request per second on this key, so a cold
+// 12-asset screen would take ~12 s to fill. Requests go through the same handler (cache, pacing, budgets) as clients.
+if (WARM_USD > 0) {
+  const { default: assets } = await import('./assets.json', { with: { type: 'json' } });
+  const warm = async () => {
+    for (const a of assets) {
+      try {
+        const r = await worker.fetch(new Request(`http://localhost/v1/quote?mint=${a.mint}&usd=${WARM_USD}`, { headers: { 'cf-connecting-ip': 'warmer' } }), env, { waitUntil: (p) => p.catch?.(() => {}) });
+        await r.arrayBuffer();
+      } catch {}
+    }
+  };
+  setTimeout(warm, 1500);
+  setInterval(warm, WARM_EVERY_MS).unref?.();
+}

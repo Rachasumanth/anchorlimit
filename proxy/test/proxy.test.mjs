@@ -36,7 +36,7 @@ test('global upstream budget caps calls across all callers', () => {
   assert.equal(upstreamAllowed('coingecko', t + 61_000, 3), true, 'window slides');
 });
 
-const ENV = { COINGECKO_API_KEY: 'x', JUPITER_API_KEY: 'y', ALLOWED_WEB_ORIGINS: '' };
+const ENV = { COINGECKO_API_KEY: 'x', JUPITER_API_KEY: 'y', ALLOWED_WEB_ORIGINS: '', QUOTE_GAP_MS: '0' };
 const MINT = 'XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W';
 const ctx = { waitUntil() {} };
 const call = (path, ip, init) => worker.fetch(new Request(`http://x${path}`, { ...init, headers: { 'cf-connecting-ip': ip, ...(init?.headers || {}) } }), ENV, ctx);
@@ -86,5 +86,42 @@ test('server.mjs rate-limits on the right-most X-Forwarded-For entry (spoofed le
     assert.equal(await hit('203.0.113.8'), 200, 'a different real IP is unaffected');
   } finally {
     child.kill();
+  }
+});
+
+test('quotes are paced one start per gap, and a flagged stale quote is served when Jupiter fails', async () => {
+  const realFetch = globalThis.fetch;
+  const store = new Map();
+  globalThis.caches = { default: { match: async (r) => store.get(r.url)?.clone(), put: async (r, v) => { store.set(r.url, v); } } };
+  resetUpstreamBudget();
+  const starts = [];
+  let failing = false;
+  globalThis.fetch = async () => {
+    starts.push(Date.now());
+    return failing
+      ? new Response('{}', { status: 429 })
+      : new Response(JSON.stringify({ outAmount: '7000000', priceImpactPct: '0' }), { status: 200 });
+  };
+  const paced = { ...ENV, QUOTE_GAP_MS: '60' };
+  const callPaced = (path, ip) => worker.fetch(new Request(`http://x${path}`, { headers: { 'cf-connecting-ip': ip } }), paced, ctx);
+  try {
+    const res = await Promise.all([11, 12, 13, 14, 15].map((u, i) => callPaced(`/v1/quote?mint=${MINT}&usd=${u}`, `9.9.9.${i}`)));
+    assert.ok(res.every((r) => r.status === 200));
+    assert.equal(starts.length, 5);
+    for (let i = 1; i < starts.length; i++) assert.ok(starts[i] - starts[i - 1] >= 50, `gap ${starts[i] - starts[i - 1]}ms`);
+    // Jupiter starts rate limiting. With the cache cleared the handler goes upstream and falls back to the last good quote.
+    store.clear();
+    failing = true;
+    const r = await callPaced(`/v1/quote?mint=${MINT}&usd=11`, '9.9.8.1');
+    assert.equal(r.status, 200);
+    assert.equal(r.headers.get('x-stale'), '1');
+    assert.equal((await r.json()).stale, true);
+    // A size that was never fetched has no fallback and reports the failure.
+    const miss = await callPaced(`/v1/quote?mint=${MINT}&usd=77`, '9.9.8.2');
+    assert.equal(miss.status, 502);
+    // The stale answer is not cached as if it were fresh.
+    assert.equal([...store.keys()].filter((k) => k.includes('quote:') && k.includes(':1100')).length, 0);
+  } finally {
+    globalThis.fetch = realFetch;
   }
 });

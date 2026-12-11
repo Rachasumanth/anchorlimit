@@ -13,7 +13,7 @@ const B58 = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 const ID = /^[A-Za-z0-9-]{8,64}$/;
 const RPC_METHODS = new Set(['getBalance', 'getAccountInfo']);
 
-const TTL = { reference: 30, quote: 10 };
+const TTL = { reference: 30, quote: 30 };
 const RATE_PER_MIN = 120;
 
 // Per-isolate sliding window. Best-effort limiter; Cloudflare also enforces upstream via cache.
@@ -80,13 +80,31 @@ async function cached(ctx, key, ttl, fetcher) {
   const hit = await cache.match(ck);
   if (hit) return hit;
   const res = await fetcher();
-  if (res.status === 200) {
+  if (res.status === 200 && !res.headers.get('x-stale')) {
     const copy = new Response(res.clone().body, res);
     copy.headers.set('cache-control', `public, max-age=${ttl}`);
     ctx.waitUntil(cache.put(ck, copy));
   }
   return res;
 }
+
+// Jupiter allows about 10 requests per rolling 10 s window on this key (measured: 10 x 200 then 429s).
+// Quote calls are therefore paced: one start per QUOTE_GAP_MS, queued in order. Trigger calls are not paced.
+const QUOTE_GAP_MS = 1000;
+const MAX_QUOTE_QUEUE_MS = 20_000;
+let nextQuoteSlot = 0;
+async function withQuoteGate(fn, gapMs = QUOTE_GAP_MS) {
+  const now = Date.now();
+  const start = Math.max(now, nextQuoteSlot);
+  if (gapMs > 0 && start - now > MAX_QUOTE_QUEUE_MS) throw new UpstreamBudgetError('quote queue full');
+  nextQuoteSlot = start + gapMs;
+  if (start > now) await new Promise((res) => setTimeout(res, start - now));
+  return fn();
+}
+
+// Last good quote per key, served (flagged) for a short time if Jupiter is rate limiting or down.
+const STALE_QUOTE_MS = 180_000;
+const lastQuote = new Map();
 
 async function jupFetch(env, path, init = {}) {
   const run = () => {
@@ -98,7 +116,8 @@ async function jupFetch(env, path, init = {}) {
   };
   let r = await run();
   for (let attempt = 1; r.status === 429 && attempt <= 3; attempt++) {
-    await new Promise((res) => setTimeout(res, 700 * attempt));
+    const ra = Number(r.headers.get('retry-after'));
+    await new Promise((res) => setTimeout(res, Math.min(2500, ra > 0 ? ra * 1000 : 700 * attempt)));
     r = await run();
   }
   return r;
@@ -133,20 +152,34 @@ async function handleQuote(url, env, ctx) {
   if (!asset) return json({ error: 'unknown mint' }, 400);
   if (!(usd >= 1 && usd <= 100000)) return json({ error: 'usd out of range' }, 400);
   const usdKey = Math.round(usd * 100);
-  return cached(ctx, `quote:${mint}:${usdKey}`, TTL.quote, async () => {
-    const r = await jupFetch(env, `/swap/v2/order?inputMint=${USDC}&outputMint=${mint}&amount=${Math.round(usd * 1e6)}`);
-    if (!r.ok) return json({ error: 'quote unavailable', upstream: r.status }, 502);
+  const key = `quote:${mint}:${usdKey}`;
+  return cached(ctx, key, TTL.quote, async () => {
+    const stale = () => {
+      const l = lastQuote.get(key);
+      return l && Date.now() - l.at < STALE_QUOTE_MS ? json({ ...l.body, stale: true }, 200, { 'x-stale': '1' }) : null;
+    };
+    let r;
+    try {
+      r = await withQuoteGate(() => jupFetch(env, `/swap/v2/order?inputMint=${USDC}&outputMint=${mint}&amount=${Math.round(usd * 1e6)}`), env.QUOTE_GAP_MS != null ? Number(env.QUOTE_GAP_MS) : QUOTE_GAP_MS);
+    } catch (e) {
+      if (e instanceof UpstreamBudgetError) throw e;
+      return stale() ?? json({ error: 'quote unavailable' }, 502);
+    }
+    if (!r.ok) return stale() ?? json({ error: 'quote unavailable', upstream: r.status }, 502);
     const q = await r.json();
-    if (!q.outAmount) return json({ error: 'no route' }, 502);
+    if (!q.outAmount) return stale() ?? json({ error: 'no route' }, 502);
     const outTokens = Number(q.outAmount) / 10 ** asset.decimals;
-    return json({
+    const body = {
       source: 'Jupiter',
       usd,
       outAmount: q.outAmount,
       pricePerToken: usd / outTokens,
       priceImpactPct: Number(q.priceImpactPct),
       fetchedAt: Date.now(),
-    });
+    };
+    lastQuote.set(key, { body, at: Date.now() });
+    if (lastQuote.size > 500) lastQuote.delete(lastQuote.keys().next().value);
+    return json(body);
   });
 }
 
