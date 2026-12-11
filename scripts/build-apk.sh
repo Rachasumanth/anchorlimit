@@ -16,3 +16,9 @@ mkdir -p "$ROOT/dist-apk"
 $BT/apksigner sign --ks "$HOME/.anchorlimit-signing/release.jks" --ks-pass file:"$HOME/.anchorlimit-signing/pw.txt" --ks-key-alias anchorlimit --out "$ROOT/dist-apk/anchorlimit.apk" $SRC
 $BT/apksigner verify --verbose "$ROOT/dist-apk/anchorlimit.apk" | head -3
 ls -la "$ROOT/dist-apk/anchorlimit.apk"
+# Regression guard (v1.0.0 crashed at launch because R8 stripped WorkDatabase_Impl.<init>). A failing build is never left under the publishable name.
+if ! bash "$ROOT/scripts/check-apk.sh" "$ROOT/dist-apk/anchorlimit.apk"; then
+  mv -f "$ROOT/dist-apk/anchorlimit.apk" "$ROOT/dist-apk/anchorlimit.apk.FAILED-CHECK"
+  echo "build-apk: guard failed, APK renamed to anchorlimit.apk.FAILED-CHECK" >&2
+  exit 1
+fi

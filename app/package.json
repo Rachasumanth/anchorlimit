@@ -47,7 +47,7 @@
     }
   },
   "main": "./index.js",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "scripts": {
     "android": "expo run:android",
     "android:build": "expo prebuild -p android",

@@ -2,7 +2,7 @@
   "expo": {
     "name": "AnchorLimit",
     "slug": "anchorlimit",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "anchorlimit",
@@ -22,7 +22,7 @@
       ],
       "predictiveBackGestureEnabled": false,
       "package": "com.anchorlimit.app",
-      "versionCode": 1,
+      "versionCode": 2,
       "permissions": [
         "android.permission.POST_NOTIFICATIONS",
         "android.permission.VIBRATE"
@@ -64,7 +64,8 @@
           "icon": "./assets/images/android-icon-monochrome.png",
           "color": "#4cc9a6"
         }
-      ]
+      ],
+      "./plugins/with-release-hardening"
     ],
     "experiments": {
       "reactCompiler": true,
